@@ -3,8 +3,10 @@ export class Input {
   constructor() {
     this.keys = new Set();
     this.dpad = { x: 0, y: 0 };
+    this.actionQueued = false;
     this._onKeyDown = (e) => {
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault();
+      if (e.key === 'e' || e.key === 'E' || e.key === 'Enter') this.actionQueued = true;
       this.keys.add(e.key.length === 1 ? e.key.toLowerCase() : e.key);
     };
     this._onKeyUp = (e) => {
@@ -30,6 +32,13 @@ export class Input {
       el.addEventListener('pointerleave', release);
       el.addEventListener('pointercancel', release);
     }
+  }
+
+  // 調べる・話すアクション（Eキー／Enter／ボタン）が押されたら true を1回だけ返す。
+  consumeAction() {
+    if (!this.actionQueued) return false;
+    this.actionQueued = false;
+    return true;
   }
 
   // 正規化された移動ベクトル {x, y}。キーボードと十字キーを合成する。
