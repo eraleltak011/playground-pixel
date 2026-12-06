@@ -1,0 +1,67 @@
+{
+  "source": "assets/source/japanese-hotel-materials-v2.png",
+  "sourceSha256": "b4641de7ac8281a94e22a575c18aa4496ebbdff7e7fd1454c13216f621a3290b",
+  "sprites": 16,
+  "atlas": [
+    1024,
+    512
+  ],
+  "tileSize": 32,
+  "characterFrame": [
+    48,
+    64
+  ],
+  "furnitureFrames": {
+    "reception": [
+      192,
+      160
+    ],
+    "sofa": [
+      192,
+      128
+    ],
+    "chair": [
+      96,
+      96
+    ],
+    "table": [
+      128,
+      128
+    ],
+    "palm": [
+      96,
+      128
+    ],
+    "lamp": [
+      64,
+      128
+    ],
+    "cart": [
+      96,
+      128
+    ],
+    "piano": [
+      160,
+      192
+    ],
+    "elevator": [
+      128,
+      160
+    ],
+    "window": [
+      128,
+      160
+    ],
+    "bookshelf": [
+      128,
+      128
+    ],
+    "chandelier": [
+      128,
+      160
+    ]
+  },
+  "resampling": "nearest-neighbor",
+  "backgrounds": 2,
+  "pythonDependencies": []
+}

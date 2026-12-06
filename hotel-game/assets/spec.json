@@ -1,0 +1,20 @@
+{
+  "tileSize": 32,
+  "atlasSize": [1024, 512],
+  "characterFrame": [48, 64],
+  "characterContentHeight": 60,
+  "furniture": {
+    "reception": {"frame": [192, 160], "contentWidth": 176, "materials": ["walnut", "marble", "brass"]},
+    "sofa": {"frame": [192, 128], "contentWidth": 168, "materials": ["walnut", "velvet"]},
+    "chair": {"frame": [96, 96], "contentWidth": 76, "materials": ["walnut", "velvet"]},
+    "table": {"frame": [128, 128], "contentWidth": 104, "materials": ["walnut"]},
+    "palm": {"frame": [96, 128], "contentWidth": 88, "materials": ["ceramic"]},
+    "lamp": {"frame": [64, 128], "contentWidth": 42, "materials": ["brass", "silk"]},
+    "cart": {"frame": [96, 128], "contentWidth": 76, "materials": ["brass", "leather"]},
+    "piano": {"frame": [160, 192], "contentWidth": 128, "materials": ["lacquer", "brass", "velvet"]},
+    "elevator": {"frame": [128, 160], "contentWidth": 112, "materials": ["walnut", "brass"]},
+    "window": {"frame": [128, 160], "contentWidth": 104, "materials": ["walnut", "silk"]},
+    "bookshelf": {"frame": [128, 128], "contentWidth": 90, "materials": ["walnut", "brass"]},
+    "chandelier": {"frame": [128, 160], "contentWidth": 100, "materials": ["brass", "opal_glass"]}
+  }
+}

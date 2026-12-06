@@ -1,0 +1,24 @@
+{
+  "name": "tokiwa-grand-hotel",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "vite",
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build:assets": "python scripts/build_assets.py",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.mjs && python -m unittest discover -s tests -p \"test_*.py\"",
+    "screenshots": "python scripts/build_assets.py --preview"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  },
+  "dependencies": {
+    "phaser": "4.2.1"
+  }
+}

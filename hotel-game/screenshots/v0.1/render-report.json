@@ -1,0 +1,11 @@
+{
+  "backend": "@napi-rs/canvas (Skia on Termux, not Android browser)",
+  "canvas": [
+    480,
+    760
+  ],
+  "samples": 120,
+  "meanRenderMs": 0.89,
+  "maxRenderMs": 2.79,
+  "drawCalls": 21
+}
