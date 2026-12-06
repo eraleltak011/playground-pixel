@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#13292b"><title>白波の大浴場 WebGL版｜playground-pixel</title><link rel="stylesheet" href="./style.css"><script type="module" src="./src/main.ts"></script></head>
+<body><main>
+<header><p class="kicker">PLAYGROUND PIXEL <span>／ PHASER · WEBGL</span></p><h1>白波の大浴場<span>。</span></h1><p>同じ38 × 29マスを、常盤ホテルと同じ描画エンジンへ。床をタップすると、浴槽を避けて歩きます。</p></header>
+<section class="panel" aria-label="白波の大浴場マップ">
+<div class="toolbar"><p><i></i><span id="position">読み込み中</span></p><div class="actions"><button id="overview" type="button" aria-pressed="false">全体図</button><button id="light" type="button" aria-pressed="false">深夜</button><button id="reset" type="button">入口へ</button><button id="photo" type="button">写真</button><button id="collision" type="button" aria-pressed="false">当たり判定</button></div></div>
+<div id="game-host" aria-label="大浴場の歩行プレビュー"><p id="loading">WebGLを起動中…</p></div>
+<p id="error" role="alert" hidden></p>
+<div class="viewbar"><span>見どころ</span><div id="views" aria-label="見どころへ移動"><button type="button" data-view="main" aria-pressed="false">主浴槽</button><button type="button" data-view="wash" aria-pressed="false">洗い場</button><button type="button" data-view="jet" aria-pressed="false">ジェット湯</button><button type="button" data-view="shallow" aria-pressed="false">ぬる湯</button></div></div>
+</section>
+<section class="foot"><div><strong>歩行チェック</strong><p>床をタップ、または十字ボタン・矢印キー・WASDで移動。<br>浴槽の周りは歩けます。入浴操作やゲーム進行はありません。</p></div><div class="dpad" aria-label="移動ボタン"><button type="button" data-dir="up" aria-label="上へ">▲</button><button type="button" data-dir="left" aria-label="左へ">◀</button><button type="button" data-dir="down" aria-label="下へ">▼</button><button type="button" data-dir="right" aria-label="右へ">▶</button></div></section>
+<aside id="photo-status" class="sr" role="status"></aside><a id="photo-link" hidden download>PNGを開く</a><footer><span><span id="engine">Phaser 4.2.1 / WebGL</span></span><a href="./map.json" download>マップデータ JSON ↓</a></footer>
+</main></body></html>
