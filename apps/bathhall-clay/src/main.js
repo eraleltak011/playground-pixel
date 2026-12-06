@@ -1,3 +1,4 @@
+import {cast,withCast,beside,findApproach} from './cast.js';
 import {prepareLightPlate} from './light.js';
 import {prepareGrove,paintGrove} from './grove.js';
 import {prepareSurface,paintSurface} from './surface.js';
@@ -16,13 +17,34 @@ const rooms={
  bath:{label:'大浴場',map:'./map.json',art:'./art/room.webp',note:'青釉の湯船と庭窓のある、最初の大浴場。'},
  changing:{label:'脱衣所',map:'./maps/changing.json',art:'./art/changing.webp',note:'籠と木の棚が並ぶ、湯屋の身支度の部屋。'},
  lounge:{label:'休憩所',map:'./maps/lounge.json',art:'./art/lounge.webp',note:'湯上がりに、畳と飲み物でひと休み。'},
- outdoor:{label:'露天風呂',map:'./maps/outdoor.json',art:'./art/outdoor.webp',note:'庭石と木漏れ日の、外の湯。'}
+ outdoor:{label:'露天風呂',map:'./maps/outdoor.json',art:'./art/outdoor.webp',note:'庭石と木漏れ日の、外の湯。'},
+ sauna:{label:'サウナ',map:'./maps/sauna.json',art:'./art/sauna.webp',note:'木の段と丸いサウナストーンの部屋。'},
+ shop:{label:'売店',map:'./maps/shop.json',art:'./art/shop.webp',note:'小さな菓子や牛乳瓶が並ぶ、湯屋の売店。'}
 };
 const roomButtons=[...document.querySelectorAll('.room-switch button')];
 const cache=new Map(),positions=new Map(),renderCache=new Map();
 const timeButtons=[...document.querySelectorAll('.time-switch button')];
 let tone=new URL(location.href).searchParams.get('time')==='night'?'night':'day';
 let rawRoom=null,surfaceLayer=null,groveLayer=null;
+let actor=null,actorImage=null,talkTarget=null;
+const chat=$('#cast-chat'),talkButton=$('#cast-talk');
+function closeChat(){
+ if(!chat.hidden){chat.hidden=true;delete document.body.dataset.speaker;}
+}
+function speak(who){
+ if(!who||!actor||who.id!==actor.id)return;
+ $('#cast-name').textContent=who.name;$('#cast-line').textContent=who.line;$('#cast-portrait').src=who.art;
+ chat.hidden=false;document.body.dataset.speaker=who.id;
+}
+function talkTo(){
+ if(loading||!actor||!actorImage)return;
+ if(!segment&&beside(actor,cell)&&cell[0]!==actor.at[0]){speak(actor);return;}
+ const target=findApproach(m,pathFrom(),actor);
+ if(target)choose(target,null,actor);
+}
+talkButton.addEventListener('click',talkTo);
+$('#cast-close').addEventListener('click',()=>closeChat());
+
 function chooseLayers(){
  const key=activeRoom+':'+tone;
  if(!renderCache.has(key)){
@@ -86,7 +108,7 @@ const requested=slug=>Object.hasOwn(rooms,slug)?slug:'bath';
 function getRoom(slug){
  if(!cache.has(slug)){
   const r=rooms[slug];
-  cache.set(slug,Promise.all([fetch(r.map).then(res=>{if(!res.ok)throw Error('map '+res.status);return res.json()}),image(r.art)]).catch(e=>{cache.delete(slug);throw e;}));
+  cache.set(slug,Promise.all([fetch(r.map).then(res=>{if(!res.ok)throw Error('map '+res.status);return res.json()}),image(r.art),cast[slug]?image(cast[slug].art):Promise.resolve(null)]).catch(e=>{cache.delete(slug);throw e;}));
  }
  return cache.get(slug);
 }
@@ -107,14 +129,15 @@ function finished(){
  const reached=m.spots.find(s=>same(s.at,cell));
  if(spotTarget&&same(spotTarget.at,cell))describe(spotTarget);
  else if(reached)describe(reached);
- spotTarget=null;destination=null;document.body.dataset.moving='false';document.body.dataset.cell=cell.join(',');
+ if(talkTarget&&beside(talkTarget,cell))speak(talkTarget);
+ talkTarget=null;spotTarget=null;destination=null;document.body.dataset.moving='false';document.body.dataset.cell=cell.join(',');
  if(!reached){status.textContent=rooms[activeRoom].label;note.textContent=m.description??rooms[activeRoom].note;delete document.body.dataset.spot;for(const b of buttons.values())b.removeAttribute('aria-current');}
 }
-function choose(to,spot=null){
+function choose(to,spot=null,speaker=null){
  if(loading||!m)return;
  const path=route(m,pathFrom(),to);
  if(path===null)return;
- held.clear();queue=path;destination=to;spotTarget=spot;
+ closeChat();held.clear();queue=path;destination=to;spotTarget=spot;talkTarget=speaker;
  if(!path.length&&!segment){finished();return;}
  document.body.dataset.moving='true';document.body.dataset.destination=to.join(',');
 }
@@ -126,7 +149,7 @@ function start(next){
 }
 function step(dir){
  if(loading||!m)return;
- face=dir;needsPaint=true;
+ face=dir;needsPaint=true;talkTarget=null;closeChat();
  const [dx,dy]=deltas[dir],[x,y]=cell;
  queue=[];spotTarget=null;destination=null;
  const next=[x+dx,y+dy];
@@ -173,7 +196,12 @@ function bind(){
   if(loading||!P){down=null;return;}
   if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>11){down=null;return;}down=null;
   const box=canvas.getBoundingClientRect();
-  const [u,v]=P.floor((e.clientX-box.left)/box.width,(e.clientY-box.top)/box.height);
+  const px=(e.clientX-box.left)*W/box.width,py=(e.clientY-box.top)*H/box.height;
+  if(actor&&actorImage){
+   const [ax,ay]=xy(actor.at),[aw,ah]=npcSize(actor);
+   if(Math.abs(px-ax)<aw*.43&&py>ay-ah*.89&&py<ay+4){talkTo();return;}
+  }
+  const [u,v]=P.floor(px/W,py/H);
   if(u<-.025||u>1.025||v<-.03||v>1.04)return;
   const to=nearWalkable(m,pathFrom(),u*m.cols,v*m.rows);
   if(to)choose(to,m.spots.find(s=>same(s.at,to))??null);
@@ -253,6 +281,24 @@ function foreground(y){
    g.save();polygon(edge);g.clip();g.drawImage(room,0,0,W,H);g.restore();
  }
 }
+function npcSize(who){
+ const z=who.at[1]/(m.rows-1),h=lerp(100,156,z);return [h*160/220,h];
+}
+function drawNpc(who,sprite){
+ const [x,y]=xy(who.at),[w,h]=npcSize(who);
+ const sway=ambientEver&&!reduce.matches?Math.sin(ambientClock*.0021+who.at[0])*.8:0;
+ const sh=g.createRadialGradient(x,y,1,x,y,30);
+ sh.addColorStop(0,'#4d302685');sh.addColorStop(1,'#4d302600');
+ g.fillStyle=sh;ellipse(x,y+2,30,9);g.fill();
+ g.save();if(tone==='night')g.filter='brightness(.83) saturate(.88)';
+ g.drawImage(sprite,x-w/2,y-h*(214/220)-sway,w,h);g.restore();
+ if(beside(who,cell)||talkTarget===who){
+  g.save();g.fillStyle='#fff3da';g.strokeStyle='#65422c';g.lineWidth=1.7;
+  ellipse(x,y-h-11,14,8);g.fill();g.stroke();
+  for(const i of [-1,0,1]){g.fillStyle='#754b34';ellipse(x+i*5,y-h-11,1.16,1.16);g.fill();}
+  g.restore();
+ }
+}
 function render(ms){
  g.drawImage(room,0,0,W,H);
  const t=ambientClock/1000;
@@ -272,7 +318,11 @@ function render(ms){
   const [tx,ty]=xy(destination);
   g.strokeStyle='rgba(251,231,179,.8)';g.lineWidth=1.8;ellipse(tx,ty,12,5);g.stroke();
  }
- person(x,y,z,ms);foreground(y);
+ const ap=actor&&actorImage?xy(actor.at):null;
+ if(ap&&ap[1]<=y)drawNpc(actor,actorImage);
+ person(x,y,z,ms);
+ if(ap&&ap[1]>y)drawNpc(actor,actorImage);
+ foreground(Math.max(y,ap?.[1]??0));
 }
 function frame(ms){
  if(!m||loading){last=ms;requestAnimationFrame(frame);return;}
@@ -293,6 +343,7 @@ function frame(ms){
   else if(document.body.dataset.moving==='true')finished();
  }
  action.disabled=!waterAt();tapButton.hidden=!nearTap();
+ if(actor&&actorImage)talkButton.disabled=loading;
  if(needsPaint||didMove||segment||waterPulses.length||(ambientMotion&&ms-lastDraw>=32)){
    render(ms);lastDraw=ms;needsPaint=false;
  }
@@ -303,14 +354,17 @@ async function switchRoom(input){
  if(slug===activeRoom&&!loading)return;
  const ticket=++requestId;
  if(activeRoom&&!loading)positions.set(activeRoom,[...cell]);
- loading=true;held.clear();queue=[];segment=null;destination=null;spotTarget=null;
+ loading=true;closeChat();held.clear();queue=[];segment=null;destination=null;spotTarget=null;talkTarget=null;
  const loader=$('#loading');loader.hidden=false;loader.textContent=wanted.label+'を準備中…';
  document.body.dataset.ready='loading';
  try{
-  const [map,art]=await getRoom(slug);
+  const [map,art,sprite]=await getRoom(slug);
   if(ticket!==requestId)return;
   const nextProjector=projector(map.projection);
-  m=map;P=nextProjector;rawRoom=art;activeRoom=slug;
+  actor=cast[slug]??null;actorImage=sprite;
+  m=withCast(map,actor);P=nextProjector;rawRoom=art;activeRoom=slug;
+  talkButton.hidden=!actor;talkButton.disabled=false;
+  if(actor){talkButton.textContent=actor.name+'と話す';document.body.dataset.npc=actor.id;}else delete document.body.dataset.npc;
   chooseLayers();
   cell=positions.has(slug)&&walkable(m,...positions.get(slug))?positions.get(slug):m.spawn;
   face='down';waterPulses=[];walkTick=0;

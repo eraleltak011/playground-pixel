@@ -14,3 +14,11 @@ body[data-room=outdoor]{background:radial-gradient(ellipse at 48% 0%,#56504f,#29
 body[data-time=night] .time-switch button[aria-pressed=true]{background:#c5d4f2;color:#202f4d;border-color:#cedeef}
 body[data-time=night] .room-switch,body[data-time=night] .time-switch{background:#423c42}
 @media(max-width:480px){.scene-toolbar{grid-template-columns:1fr;gap:5px}.time-switch{justify-self:end;padding:3px}.time-switch button{min-height:34px}}
+.cast-button{background:#755144;border-color:#e2b691;color:#fff1d6}.cast-chat{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0;padding:8px 11px;border:1px solid #bb8e68;border-radius:9px;background:#51382e;color:#fff0d7}
+.cast-chat[hidden]{display:none}.cast-chat p{margin:0;font-size:.86rem;line-height:1.55}.cast-chat strong{display:block;color:#ffd7aa;font-size:.72rem}.cast-chat button{flex:none}
+.room-switch{grid-template-columns:repeat(6,minmax(0,1fr))}
+body[data-room=sauna][data-time=day]{background:radial-gradient(ellipse at 50% -5%,#714739,#3a2723 67%)}
+body[data-room=shop][data-time=day]{background:radial-gradient(ellipse at 48% -6%,#67503b,#392a23 69%)}
+@media(max-width:620px){.room-switch{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+#cast-portrait{width:48px;height:62px;object-fit:contain;flex:none;background:#8c61484d;border-radius:7px}.cast-chat p{flex:1 1 auto}
