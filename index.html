@@ -1,118 +1,33 @@
 <!doctype html>
 <html lang="ja">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>playground-pixel — マップと画風のサンドボックス</title>
-<style>
-  :root { color-scheme: light dark; }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; padding: 16px;
-    font-family: system-ui, -apple-system, "Hiragino Kaku Gothic ProN", sans-serif;
-    background: #1c1712; color: #f2e8d5;
-  }
-  h1 { font-size: 20px; margin: 0 0 4px; }
-  p.sub { margin: 0 0 12px; color: #c9b896; font-size: 13px; }
-  .panel {
-    display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end;
-    background: #2a2118; border: 1px solid #6b4a2f; border-radius: 10px;
-    padding: 10px 14px; margin-bottom: 12px; max-width: 768px;
-  }
-  .panel label { display: block; font-size: 12px; color: #c9b896; margin-bottom: 4px; }
-  .panel select {
-    font-size: 15px; padding: 6px 8px; border-radius: 6px;
-    background: #f2e8d5; color: #1c1712; border: 1px solid #6b4a2f;
-  }
-  #status { font-size: 13px; color: #e8dcc8; margin: 0 0 8px; }
-  #game {
-    display: block; width: 100%; max-width: 768px; height: auto;
-    image-rendering: pixelated;
-    border: 3px solid #6b4a2f; border-radius: 6px; background: #000;
-  }
-  .hint { font-size: 13px; color: #c9b896; margin: 8px 0; max-width: 768px; }
-  #dialogue {
-    background: #f2e8d5; color: #1c1712; border: 2px solid #6b4a2f; border-radius: 10px;
-    padding: 10px 14px; margin: 0 0 8px; max-width: 768px; font-size: 14px; line-height: 1.6;
-  }
-  .controls { display: flex; align-items: flex-start; gap: 16px; margin-top: 10px; flex-wrap: wrap; }
-  #interactBtn {
-    font-size: 16px; padding: 14px 20px; border-radius: 12px; border: 1px solid #c9a227;
-    background: #8e1f2f; color: #f2e8d5; cursor: pointer; touch-action: manipulation;
-  }
-  #interactBtn:active { background: #6b1a26; }
-  .dpad {
-    display: grid; grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(2, 64px);
-    gap: 8px; touch-action: none; user-select: none;
-  }
-  .dpad button {
-    font-size: 24px; border-radius: 12px; border: 1px solid #6b4a2f;
-    background: #2a2118; color: #f2e8d5; cursor: pointer; touch-action: none;
-  }
-  .dpad button:active { background: #6b4a2f; }
-  .dpad .up { grid-column: 2; grid-row: 1; }
-  .dpad .left { grid-column: 1; grid-row: 2; }
-  .dpad .down { grid-column: 2; grid-row: 2; }
-  .dpad .right { grid-column: 3; grid-row: 2; }
-  @media (min-width: 700px) { .dpad { display: none; } }
-  noscript p { color: #ffb0a0; }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#151a20">
+  <title>playground-pixel</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #151a20; color: #f4eee3; }
+    * { box-sizing: border-box; }
+    body { min-height: 100svh; margin: 0; display: grid; place-items: center; padding: 24px; }
+    main { width: min(100%, 720px); }
+    h1 { margin: 0; font-size: clamp(28px, 8vw, 48px); letter-spacing: .04em; }
+    p { color: #c7c3bc; line-height: 1.7; }
+    nav { display: grid; gap: 14px; margin-top: 28px; }
+    a { display: block; padding: 20px; border: 1px solid #56616b; border-radius: 12px; color: inherit; text-decoration: none; background: #202832; }
+    a:active { background: #303d49; }
+    strong, small { display: block; }
+    strong { font-size: 19px; }
+    small { margin-top: 6px; color: #c7c3bc; line-height: 1.5; }
+  </style>
 </head>
 <body>
-<h1>playground-pixel</h1>
-<p class="sub">マップと画風と触り心地を試すサンドボックス（2D・ピクセル）</p>
-
-<div class="panel">
-  <div>
-    <label for="mapSelect">マップ</label>
-    <select id="mapSelect"></select>
-  </div>
-  <div>
-    <label for="styleSelect">画風</label>
-    <select id="styleSelect"></select>
-  </div>
-  <div>
-    <label for="timeSelect">時間帯</label>
-    <select id="timeSelect"></select>
-  </div>
-  <div>
-    <label for="crowdSelect">賑わい</label>
-    <select id="crowdSelect"></select>
-  </div>
-</div>
-
-<p id="status">読み込み中…</p>
-<p id="dialogue" hidden></p>
-<canvas id="game" width="768" height="512"></canvas>
-<p class="hint">操作：WASD / 矢印キーで移動。フロントや屏風、鯉の池などの前で <b>Eキー</b> または「調べる」ボタンを押すと調べられるよ。壁・フロント・ソファ・階段などは通れないよ。NPCはロビーを歩き回って、ときどき立ち止まってつぶやくよ。</p>
-
-<div class="controls">
-  <div class="dpad" id="dpad">
-    <button class="up" data-dir="up" aria-label="上">▲</button>
-    <button class="left" data-dir="left" aria-label="左">◀</button>
-    <button class="down" data-dir="down" aria-label="下">▼</button>
-    <button class="right" data-dir="right" aria-label="右">▶</button>
-  </div>
-  <button id="interactBtn" type="button">調べる / 話す（E）</button>
-</div>
-
-<noscript><p>JavaScriptを有効にしてください。</p></noscript>
-
-<script type="module">
-  import { Game } from './src/game.js';
-  const game = new Game(document.getElementById('game'), {
-    mapSelect: document.getElementById('mapSelect'),
-    styleSelect: document.getElementById('styleSelect'),
-    timeSelect: document.getElementById('timeSelect'),
-    crowdSelect: document.getElementById('crowdSelect'),
-    status: document.getElementById('status'),
-    dpad: document.getElementById('dpad'),
-    dialogue: document.getElementById('dialogue'),
-    interactBtn: document.getElementById('interactBtn'),
-  });
-  game.init().catch((err) => {
-    document.getElementById('status').textContent = '読み込みに失敗しました: ' + err.message;
-  });
-</script>
+  <main>
+    <h1>playground-pixel</h1>
+    <p>ピクセルアートのマップやゲームを試す場所です。遊びたいアプリを選んでください。</p>
+    <nav aria-label="ゲーム">
+      <a href="apps/pixel-sandbox/"><strong>Pixel Sandbox</strong><small>マップ・画風・時間帯を選べる2Dサンドボックス</small></a>
+      <a href="apps/tokiwa-hotel/"><strong>常盤グランドホテル</strong><small>スマートフォン向けホテルロビー探索MVP</small></a>
+    </nav>
+  </main>
 </body>
 </html>

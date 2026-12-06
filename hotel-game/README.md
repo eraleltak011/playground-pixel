@@ -21,7 +21,7 @@ Phaserの通常のImage/Graphics APIを使い、WebGL呼び出しはエンジン
 Node.js 24、npm、Python 3がある環境で実行します。
 
 ```sh
-cd ~/gemini-workspace/hotel-game
+cd hotel-game
 npm ci
 npm start
 ```

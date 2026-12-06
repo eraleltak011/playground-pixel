@@ -1,0 +1,93 @@
+name: Deploy Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Locate apps
+        id: paths
+        shell: bash
+        run: |
+          if [ -f apps/tokiwa-hotel/package.json ]; then
+            hotel_dir=apps/tokiwa-hotel
+          else
+            hotel_dir=hotel-game
+          fi
+          test -f "$hotel_dir/package.json"
+          sandbox_dir=apps/pixel-sandbox
+          test -f "$sandbox_dir/tools/validate.mjs"
+          echo "hotel_dir=$hotel_dir" >> "$GITHUB_OUTPUT"
+          echo "sandbox_dir=$sandbox_dir" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ${{ steps.paths.outputs.hotel_dir }}/package-lock.json
+
+      - name: Validate pixel sandbox
+        working-directory: ${{ steps.paths.outputs.sandbox_dir }}
+        shell: bash
+        run: |
+          for file in src/*.js tools/*.mjs; do
+            node --check "$file"
+          done
+          node tools/validate.mjs
+
+      - name: Install Tokiwa Hotel dependencies
+        working-directory: ${{ steps.paths.outputs.hotel_dir }}
+        run: npm ci
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Test Tokiwa Hotel
+        working-directory: ${{ steps.paths.outputs.hotel_dir }}
+        run: npm test
+
+      - name: Build Tokiwa Hotel
+        working-directory: ${{ steps.paths.outputs.hotel_dir }}
+        run: npm run build
+
+      - name: Assemble Pages site
+        env:
+          HOTEL_DIR: ${{ steps.paths.outputs.hotel_dir }}
+        shell: bash
+        run: |
+          rm -rf _site
+          mkdir -p _site/apps/pixel-sandbox _site/apps/tokiwa-hotel
+          cp index.html _site/index.html
+          cp -R apps/pixel-sandbox/. _site/apps/pixel-sandbox/
+          cp -R "$HOTEL_DIR"/dist/. _site/apps/tokiwa-hotel/
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+        environment:
+          name: github-pages
+          url: ${{ steps.deployment.outputs.page_url }}
