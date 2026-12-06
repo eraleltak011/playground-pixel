@@ -7,6 +7,7 @@
 - ハブ: https://eraleltak011.github.io/playground-pixel/
 - Pixel Sandbox: https://eraleltak011.github.io/playground-pixel/apps/pixel-sandbox/ — マップ・画風・時間帯を選べる2Dサンドボックス
 - 常盤グランドホテル: https://eraleltak011.github.io/playground-pixel/apps/tokiwa-hotel/ — Android向けホテルロビー探索MVP
+- 商店街: https://eraleltak011.github.io/playground-pixel/apps/shopping-street/ — 昭和レトロな商店街を歩く探索MVP
 
 ## デプロイの仕組み
 
