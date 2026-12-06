@@ -9,8 +9,8 @@
 
 `main` への push で GitHub Actions が両アプリを検証・ビルドし、次の構成で公開します。
 
-- `/`: アプリ選択ハブ
-- `/apps/pixel-sandbox/`: Pixel Sandbox
-- `/apps/tokiwa-hotel/`: 常盤グランドホテル
+- `/`: アプリ選択ハブ — https://eraleltak011.github.io/playground-pixel/
+- `/apps/pixel-sandbox/`: Pixel Sandbox — https://eraleltak011.github.io/playground-pixel/apps/pixel-sandbox/
+- `/apps/tokiwa-hotel/`: 常盤グランドホテル — https://eraleltak011.github.io/playground-pixel/apps/tokiwa-hotel/
 
-初回公開前に GitHub リポジトリの **Settings → Pages → Build and deployment → Source** を **GitHub Actions** に設定してください。
+Pages の Source は GitHub Actions に設定済みです。
