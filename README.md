@@ -8,30 +8,33 @@
 - Pixel Sandbox: https://eraleltak011.github.io/playground-pixel/apps/pixel-sandbox/ — マップ・画風・時間帯を選べる2Dサンドボックス
 - 常盤グランドホテル: https://eraleltak011.github.io/playground-pixel/apps/tokiwa-hotel/ — Android向けホテルロビー探索MVP
 
-## デプロイの仕組み
-
-`main` への push で GitHub Actions（Deploy Pages）が走ります。
-
-1. `apps.json` に書かれたアプリを全部拾う
-2. `type: static` はそのままコピー、`type: vite` は `npm ci` → `npm test` → `npm run build` して dist を使う
-3. `tools/generate-hub.mjs` でハブ（ルートの index.html）を作る
-4. `_site` に組み立てて Pages にデプロイする
-5. デプロイ後に `tools/verify-pages.sh` が全 URL を 200 確認する（失敗したら Actions が赤くなる）
-
-Pages の Source は GitHub Actions に設定済みです。
-
-> ※ 2026-12-07 時点：`apps.json` と `tools/` のスクリプトは追加済みで、ワークフローへの組み込みは対応中です。組み込みが終わるまでは、従来どおりワークフロー内にアプリが直接書かれています。
-
 ## アプリの追加方法
 
-1. アプリを `apps/<id>/` に置く（ビルドが必要なものはソースをルート直下に置いて `apps.json` の `source` に書く）
-2. `apps.json` に1件追加する（`id`・`source`・`type`・`name`・`description`）
+1. 新しいマップを `apps/<id>/` に置く。IDは英小文字・数字・ハイフン。
+2. そのフォルダの直下に `app.json` を置く。
 
-これだけで、ハブのリンク・ビルド・デプロイ・確認まで全部自動で付いてきます。ワークフローとハブの手直しは不要です。
+```json
+{
+  "name": "白波の大浴場",
+  "description": "浴場の見た目と動線を確認",
+  "type": "vite"
+}
+```
 
-## ローカル確認
+Vite版は同じフォルダに `package.json` と `package-lock.json` を置き、ビルドの出力を `dist/`、Viteの `base` を `./` にします。静的HTMLなら `"type": "static"` にし、公開するファイルは `public/index.html` 以下へ。 `app.json` がない試作はハブにもPagesにも載りません。
+
+従来のPixel Sandbox・常盤ホテルは既存の `apps.json` をそのまま読みます。同じIDを2か所に登録する必要はありません。
+
+## デプロイの仕組み
+
+PRではビルドだけを確認し、mainへのマージで `Deploy Pages` が公開します。1つのカタログから、ハブのリンク、ビルド対象、公開後に確認するURLを決めます。Viteアプリは `npm ci`、テストスクリプトがあれば `npm test`、`npm run build` の順。ビルドに失敗したアプリがあれば、新しいサイトは公開されません。既存のPages設定はGitHub Actionsのままで変更不要です。
+
+## ローカル確認（Node.js 24、既存ホテルのテストにはPython）
 
 ```sh
-node tools/generate-hub.mjs
-BASE_URL=https://eraleltak011.github.io/playground-pixel bash tools/verify-pages.sh
+node --test tools/pages.test.mjs
+node tools/build-pages.mjs
+python3 -m http.server 8000 --directory _site
 ```
+
+別のターミナルで `BASE_URL=http://127.0.0.1:8000 bash tools/verify-pages.sh` を実行できます。`_site/` と各アプリの `dist/` は生成物です。

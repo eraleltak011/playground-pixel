@@ -1,18 +1,13 @@
-// tools/generate-hub.mjs
-// apps.json を読んでハブ（アプリ選択ページの index.html）を生成する。
-// 使い方: node tools/generate-hub.mjs [出力先]
-// 出力先の既定値はルートの index.html。ワークフローでは _site/index.html を指定する。
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { readCatalog } from './catalog.mjs';
 
-const config = JSON.parse(readFileSync(new URL('../apps.json', import.meta.url), 'utf-8'));
-const out = process.argv[2] ?? new URL('../index.html', import.meta.url);
+const escapeHtml=value=>value.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 
-const links = config.apps
-  .map((app) => `      <a href="apps/${app.id}/"><strong>${app.name}</strong><small>${app.description}</small></a>`)
-  .join('\n');
-
-const html = `<!doctype html>
+export function renderHub(apps){
+  const links=apps.map(app=>`      <a href="apps/${app.id}/"><strong>${escapeHtml(app.name)}</strong><small>${escapeHtml(app.description)}</small></a>`).join('\n');
+  return `<!doctype html>
 <html lang="ja">
 <head>
   <meta charset="utf-8">
@@ -46,10 +41,12 @@ ${links}
 </html>
 `;
 
-if (typeof out === 'string') {
-  mkdirSync(dirname(out), { recursive: true });
-  writeFileSync(out, html);
-} else {
-  writeFileSync(out, html);
 }
-console.log(`hub generated: ${config.apps.length} apps -> ${out}`);
+
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+  const out=process.argv[2]??fileURLToPath(new URL('../index.html',import.meta.url));
+  const apps=readCatalog();
+  mkdirSync(dirname(out),{recursive:true});
+  writeFileSync(out,renderHub(apps));
+  console.log(`hub generated: ${apps.length} apps -> ${out}`);
+}
