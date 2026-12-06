@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "bathhall-study",
+  "title": "白波の大浴場",
+  "grid": {"width":38,"height":29,"tileSize":16,"unit":"tile","origin":"top-left"},
+  "spawn": {"x":18.8,"y":26.7},
+  "zones":[
+    {"id":"hall","label":"大浴場","x":1,"y":3,"w":36,"h":25,"surface":"porcelain"},
+    {"id":"threshold","label":"浴室入口","x":16,"y":27,"w":6,"h":2,"surface":"grate"},
+    {"id":"main-rim","label":"主浴槽・広縁","x":10,"y":5,"w":18,"h":11,"surface":"granite"},
+    {"id":"jet-rim","label":"ジェット湯","x":9,"y":17,"w":10,"h":6,"surface":"granite"},
+    {"id":"shallow-rim","label":"ぬる湯・浅座","x":21,"y":16,"w":10,"h":7,"surface":"granite"},
+    {"id":"west-wash","label":"西側の洗い場","x":1,"y":5,"w":8,"h":21,"surface":"wash-tile"},
+    {"id":"east-wash","label":"東側の洗い場","x":32,"y":5,"w":5,"h":21,"surface":"wash-tile"}
+  ],
+  "obstacles":[
+    {"id":"back","kind":"back-wall","x":1,"y":1,"w":36,"h":2},
+    {"id":"west","kind":"wall","x":0,"y":2,"w":1.35,"h":26},
+    {"id":"east","kind":"wall","x":36.65,"y":2,"w":1.35,"h":26},
+    {"id":"south-west","kind":"wall","x":0,"y":27.5,"w":16.25,"h":0.5},
+    {"id":"south-east","kind":"wall","x":21.75,"y":27.5,"w":16.25,"h":0.5},
+    {"id":"main","kind":"pool-main","x":11,"y":6,"w":16,"h":8.5,"stepIn":"south","features":["wide-stairs","ornamental-spout"]},
+    {"id":"jet","kind":"pool-jet","x":10,"y":18,"w":8,"h":4.25,"stepIn":"east","features":["jet-nozzles","seated-recess"]},
+    {"id":"shallow","kind":"pool-shallow","x":22,"y":17,"w":8,"h":5,"stepIn":"west","features":["submerged-benches","handrail"]},
+    {"id":"west-wash-line","kind":"wash-row","x":1.5,"y":5.5,"w":2.5,"h":19,"stations":7,"facing":"east"},
+    {"id":"east-wash-line","kind":"wash-row","x":34,"y":5.5,"w":2.5,"h":19,"stations":7,"facing":"west"},
+    {"id":"rinse-point","kind":"rinse","x":12.0,"y":24.45,"w":2.15,"h":1.35},
+    {"id":"towel-point","kind":"chair","x":24,"y":24.45,"w":2.15,"h":1.35}
+  ],
+  "features":[
+    {"id":"drain-left","kind":"drain","x":4.2,"y":5.5,"w":0.35,"h":19},
+    {"id":"drain-right","kind":"drain","x":33.47,"y":5.5,"w":0.35,"h":19},
+    {"id":"trench-bottom","kind":"drain","x":6.7,"y":23.1,"w":25.3,"h":0.28},
+    {"id":"split-grate","kind":"grate","x":16.3,"y":27.3,"w":5.4,"h":1.25}
+  ],
+  "viewpoints":[
+    {"id":"main","label":"主浴槽","x":19.1,"y":15.2,"cameraX":19,"cameraY":10.5,"zoom":1.72},
+    {"id":"wash","label":"洗い場","x":5.35,"y":14.3,"cameraX":8.3,"cameraY":13.7,"zoom":2.05},
+    {"id":"jet","label":"ジェット湯","x":18.65,"y":19.45,"cameraX":14.9,"cameraY":19,"zoom":2.02},
+    {"id":"shallow","label":"ぬる湯","x":21.3,"y":19.75,"cameraX":24.1,"cameraY":19.1,"zoom":1.98}
+  ]
+}
