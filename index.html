@@ -31,13 +31,23 @@
     border: 3px solid #6b4a2f; border-radius: 6px; background: #000;
   }
   .hint { font-size: 13px; color: #c9b896; margin: 8px 0; max-width: 768px; }
+  #dialogue {
+    background: #f2e8d5; color: #1c1712; border: 2px solid #6b4a2f; border-radius: 10px;
+    padding: 10px 14px; margin: 0 0 8px; max-width: 768px; font-size: 14px; line-height: 1.6;
+  }
+  .controls { display: flex; align-items: flex-start; gap: 16px; margin-top: 10px; flex-wrap: wrap; }
+  #interactBtn {
+    font-size: 16px; padding: 14px 20px; border-radius: 12px; border: 1px solid #c9a227;
+    background: #8e1f2f; color: #f2e8d5; cursor: pointer; touch-action: manipulation;
+  }
+  #interactBtn:active { background: #6b1a26; }
   .dpad {
-    display: grid; grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(2, 56px);
-    gap: 6px; margin-top: 10px; touch-action: none; user-select: none;
+    display: grid; grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(2, 64px);
+    gap: 8px; touch-action: none; user-select: none;
   }
   .dpad button {
-    font-size: 22px; border-radius: 10px; border: 1px solid #6b4a2f;
-    background: #2a2118; color: #f2e8d5; cursor: pointer;
+    font-size: 24px; border-radius: 12px; border: 1px solid #6b4a2f;
+    background: #2a2118; color: #f2e8d5; cursor: pointer; touch-action: none;
   }
   .dpad button:active { background: #6b4a2f; }
   .dpad .up { grid-column: 2; grid-row: 1; }
@@ -72,14 +82,18 @@
 </div>
 
 <p id="status">読み込み中…</p>
+<p id="dialogue" hidden></p>
 <canvas id="game" width="768" height="512"></canvas>
-<p class="hint">操作：WASD / 矢印キーで移動。スマホは下の十字キー。壁・フロント・ソファ・階段などは通れないよ。NPCはロビーを歩き回って、ときどき立ち止まるよ。</p>
+<p class="hint">操作：WASD / 矢印キーで移動。フロントや屏風、鯉の池などの前で <b>Eキー</b> または「調べる」ボタンを押すと調べられるよ。壁・フロント・ソファ・階段などは通れないよ。NPCはロビーを歩き回って、ときどき立ち止まってつぶやくよ。</p>
 
-<div class="dpad" id="dpad">
-  <button class="up" data-dir="up" aria-label="上">▲</button>
-  <button class="left" data-dir="left" aria-label="左">◀</button>
-  <button class="down" data-dir="down" aria-label="下">▼</button>
-  <button class="right" data-dir="right" aria-label="右">▶</button>
+<div class="controls">
+  <div class="dpad" id="dpad">
+    <button class="up" data-dir="up" aria-label="上">▲</button>
+    <button class="left" data-dir="left" aria-label="左">◀</button>
+    <button class="down" data-dir="down" aria-label="下">▼</button>
+    <button class="right" data-dir="right" aria-label="右">▶</button>
+  </div>
+  <button id="interactBtn" type="button">調べる / 話す（E）</button>
 </div>
 
 <noscript><p>JavaScriptを有効にしてください。</p></noscript>
@@ -93,6 +107,8 @@
     crowdSelect: document.getElementById('crowdSelect'),
     status: document.getElementById('status'),
     dpad: document.getElementById('dpad'),
+    dialogue: document.getElementById('dialogue'),
+    interactBtn: document.getElementById('interactBtn'),
   });
   game.init().catch((err) => {
     document.getElementById('status').textContent = '読み込みに失敗しました: ' + err.message;

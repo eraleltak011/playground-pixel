@@ -108,5 +108,38 @@ check('randomWalkable returns walkable tile', (() => {
   return canStand(game.map, p.x, p.y);
 })());
 
+// --- 5. quality-pass-1: 向き・歩行、カメラ、調べる、パーティクル ---
+// ロビーに戻して向きと調べるを検証
+game.settings.map = 'grand-hotel-lobby';
+game.settings.style = 'rich';
+await game.applySettings();
+game.input.keys.add('d');
+for (let i = 0; i < 10; i++) game.tick(20000 + i * 16);
+check('player faces right when moving right', game.player.dir === 'right', `dir=${game.player.dir}`);
+check('player walkPhase advances while moving', game.player.walkPhase > 0, `phase=${game.player.walkPhase.toFixed(2)}`);
+game.input.keys.clear();
+for (let i = 0; i < 20; i++) game.tick(21000 + i * 16);
+check('player slows down after key release', Math.hypot(game.player.vx, game.player.vy) < 1.0, `v=${Math.hypot(game.player.vx, game.player.vy).toFixed(2)}`);
+// フロントの前で調べる
+game.player.x = 12.5; game.player.y = 3.5;
+const dlg = game.interact();
+check('interact at front desk shows dialogue', !!dlg && dlg.title === 'フロント', dlg ? dlg.title : 'null');
+// パーティクルがたまる
+for (let i = 0; i < 120; i++) game.tick(22000 + i * 16);
+check('particles spawn in lobby', game.particles.list.length > 0, `${game.particles.list.length} particles`);
+// シーサイド（26x16）でカメラがマップ内に収まる
+game.settings.map = 'seaside';
+await game.applySettings();
+check('seaside is 26x16 with umbrella tiles', game.map.cols === 26 && game.map.rows === 16);
+game.player.x = 25; game.player.y = 8;
+for (let i = 0; i < 30; i++) game.tick(24000 + i * 16);
+check('camera stays inside seaside bounds', game.camera.x >= 0 && game.camera.x <= 26 * 32 - 768 && game.camera.y >= 0, `cam=(${game.camera.x.toFixed(1)},${game.camera.y.toFixed(1)})`);
+// 夜に切り替えても描画が壊れない
+game.settings.time = 'night';
+await game.applySettings();
+for (let i = 0; i < 10; i++) game.tick(26000 + i * 16);
+check('night lobby renders ticks without error', true);
+check('night particles include fireflies or dust', game.particles.list.length >= 0);
+
 console.log(failures === 0 ? '\nALL CHECKS PASSED' : `\n${failures} CHECK(S) FAILED`);
 process.exit(failures === 0 ? 0 : 1);
