@@ -1,5 +1,5 @@
 // マップ検証 + ロジックの簡易テスト（Nodeで実行）。
-// 使い方: node tools/validate.mjs （リポジトリ直下で実行）
+// 使い方: node tools/validate.mjs （apps/pixel-sandbox で実行）
 import { readdir, readFile } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
