@@ -3,116 +3,63 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>playground-pixel — マップと画風のサンドボックス</title>
+<title>playground-pixel — サンドボックスハブ</title>
 <style>
   :root { color-scheme: light dark; }
   * { box-sizing: border-box; }
   body {
-    margin: 0; padding: 16px;
+    margin: 0; padding: 24px 16px 48px;
     font-family: system-ui, -apple-system, "Hiragino Kaku Gothic ProN", sans-serif;
     background: #1c1712; color: #f2e8d5;
   }
-  h1 { font-size: 20px; margin: 0 0 4px; }
-  p.sub { margin: 0 0 12px; color: #c9b896; font-size: 13px; }
-  .panel {
-    display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end;
-    background: #2a2118; border: 1px solid #6b4a2f; border-radius: 10px;
-    padding: 10px 14px; margin-bottom: 12px; max-width: 768px;
+  main { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  p.sub { margin: 0 0 20px; color: #c9b896; font-size: 14px; line-height: 1.7; }
+  .cards { display: grid; gap: 16px; }
+  @media (min-width: 640px) { .cards { grid-template-columns: 1fr 1fr; } }
+  .card {
+    display: block; text-decoration: none; color: inherit;
+    background: #2a2118; border: 1px solid #6b4a2f; border-radius: 12px;
+    padding: 18px;
   }
-  .panel label { display: block; font-size: 12px; color: #c9b896; margin-bottom: 4px; }
-  .panel select {
-    font-size: 15px; padding: 6px 8px; border-radius: 6px;
-    background: #f2e8d5; color: #1c1712; border: 1px solid #6b4a2f;
+  .card:hover, .card:focus-visible { border-color: #c9a227; outline: none; }
+  .card .tag {
+    display: inline-block; font-size: 11px; letter-spacing: .08em;
+    color: #1c1712; background: #c9a227; border-radius: 20px; padding: 3px 10px;
+    margin-bottom: 10px; font-weight: 700;
   }
-  #status { font-size: 13px; color: #e8dcc8; margin: 0 0 8px; }
-  #game {
-    display: block; width: 100%; max-width: 768px; height: auto;
-    image-rendering: pixelated;
-    border: 3px solid #6b4a2f; border-radius: 6px; background: #000;
-  }
-  .hint { font-size: 13px; color: #c9b896; margin: 8px 0; max-width: 768px; }
-  #dialogue {
-    background: #f2e8d5; color: #1c1712; border: 2px solid #6b4a2f; border-radius: 10px;
-    padding: 10px 14px; margin: 0 0 8px; max-width: 768px; font-size: 14px; line-height: 1.6;
-  }
-  .controls { display: flex; align-items: flex-start; gap: 16px; margin-top: 10px; flex-wrap: wrap; }
-  #interactBtn {
-    font-size: 16px; padding: 14px 20px; border-radius: 12px; border: 1px solid #c9a227;
-    background: #8e1f2f; color: #f2e8d5; cursor: pointer; touch-action: manipulation;
-  }
-  #interactBtn:active { background: #6b1a26; }
-  .dpad {
-    display: grid; grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(2, 64px);
-    gap: 8px; touch-action: none; user-select: none;
-  }
-  .dpad button {
-    font-size: 24px; border-radius: 12px; border: 1px solid #6b4a2f;
-    background: #2a2118; color: #f2e8d5; cursor: pointer; touch-action: none;
-  }
-  .dpad button:active { background: #6b4a2f; }
-  .dpad .up { grid-column: 2; grid-row: 1; }
-  .dpad .left { grid-column: 1; grid-row: 2; }
-  .dpad .down { grid-column: 2; grid-row: 2; }
-  .dpad .right { grid-column: 3; grid-row: 2; }
-  @media (min-width: 700px) { .dpad { display: none; } }
-  noscript p { color: #ffb0a0; }
+  .card h2 { font-size: 18px; margin: 0 0 6px; }
+  .card p { font-size: 13px; line-height: 1.7; color: #d8cbb2; margin: 0 0 10px; }
+  .card .go { font-size: 14px; color: #f2e8d5; font-weight: 700; }
+  .card .go::after { content: " →"; }
+  footer { margin-top: 24px; font-size: 12px; color: #c9b896; line-height: 1.7; }
+  footer a { color: #e8dcc8; }
 </style>
 </head>
 <body>
-<h1>playground-pixel</h1>
-<p class="sub">マップと画風と触り心地を試すサンドボックス（2D・ピクセル）</p>
+<main>
+  <h1>playground-pixel</h1>
+  <p class="sub">マップと画風と触り心地を試すサンドボックス。遊びたい単位を選んでね。どれもこのリポジトリの中で切り替えて遊べるよ。</p>
 
-<div class="panel">
-  <div>
-    <label for="mapSelect">マップ</label>
-    <select id="mapSelect"></select>
+  <div class="cards">
+    <a class="card" href="./apps/pixel-sandbox/">
+      <span class="tag">2D · CANVAS</span>
+      <h2>ピクセルサンドボックス</h2>
+      <p>バニラ JS + Canvas 2D のサンドボックス。グランドホテルのロビー、シーサイド、広場のマップと、リッチ／Mother2風の画風を切り替えて遊べるよ。WASD・矢印キー、スマホは十字キー。</p>
+      <span class="go">遊ぶ</span>
+    </a>
+    <a class="card" href="./apps/tokiwa-hotel/">
+      <span class="tag">PHASER · WEBGL</span>
+      <h2>常盤グランドホテル</h2>
+      <p>Phaser 4.2.1 + TypeScript + Vite のホテルロビー MVP。床をタップして歩く、A* の経路探索、夕暮れ／深夜の照明切り替え。スマホ縦画面向け。</p>
+      <span class="go">遊ぶ</span>
+    </a>
   </div>
-  <div>
-    <label for="styleSelect">画風</label>
-    <select id="styleSelect"></select>
-  </div>
-  <div>
-    <label for="timeSelect">時間帯</label>
-    <select id="timeSelect"></select>
-  </div>
-  <div>
-    <label for="crowdSelect">賑わい</label>
-    <select id="crowdSelect"></select>
-  </div>
-</div>
 
-<p id="status">読み込み中…</p>
-<p id="dialogue" hidden></p>
-<canvas id="game" width="768" height="512"></canvas>
-<p class="hint">操作：WASD / 矢印キーで移動。フロントや屏風、鯉の池などの前で <b>Eキー</b> または「調べる」ボタンを押すと調べられるよ。壁・フロント・ソファ・階段などは通れないよ。NPCはロビーを歩き回って、ときどき立ち止まってつぶやくよ。</p>
-
-<div class="controls">
-  <div class="dpad" id="dpad">
-    <button class="up" data-dir="up" aria-label="上">▲</button>
-    <button class="left" data-dir="left" aria-label="左">◀</button>
-    <button class="down" data-dir="down" aria-label="下">▼</button>
-    <button class="right" data-dir="right" aria-label="右">▶</button>
-  </div>
-  <button id="interactBtn" type="button">調べる / 話す（E）</button>
-</div>
-
-<noscript><p>JavaScriptを有効にしてください。</p></noscript>
-
-<script type="module">
-  import { Game } from './src/game.js';
-  const game = new Game(document.getElementById('game'), {
-    mapSelect: document.getElementById('mapSelect'),
-    styleSelect: document.getElementById('styleSelect'),
-    timeSelect: document.getElementById('timeSelect'),
-    crowdSelect: document.getElementById('crowdSelect'),
-    status: document.getElementById('status'),
-    dpad: document.getElementById('dpad'),
-    dialogue: document.getElementById('dialogue'),
-    interactBtn: document.getElementById('interactBtn'),
-  });
-  game.init().catch((err) => {
-    document.getElementById('status').textContent = '読み込みに失敗しました: ' + err.message;
-  });
-</script>
+  <footer>
+    ソースは <a href="https://github.com/eraleltak011/playground-pixel">eraleltak011/playground-pixel</a>。
+    ピクセルサンドボックスは <code>apps/pixel-sandbox/</code>、常盤ホテルは <code>hotel-game/</code> がソースで、Pages への公開時に <code>apps/tokiwa-hotel/</code> としてビルドされるよ。
+  </footer>
+</main>
 </body>
 </html>
