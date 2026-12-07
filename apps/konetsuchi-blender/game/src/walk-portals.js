@@ -6,7 +6,7 @@ import {arrivingAt} from './facilities.js';
 export function walkPortal(room,spot,rooms){
  if(!spot||room.startsWith('lab-'))return null;
  let to=spot.room;
- if(!to&&room!=='entry'&&spot.id===passageThreshold(room))to='hallway';
+ if(!to&&room!=='entry'&&spot.id===passageThreshold(room))to=room==='outdoor'?'bath':'hallway';
  if(!to||to===room||!Object.hasOwn(rooms,to)||(room==='station'&&to==='town'))return null;
  return {to,arrive:arrivingAt(to,room)};
 }

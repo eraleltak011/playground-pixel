@@ -121,7 +121,7 @@ test('outdoor scale review only composites the bench area and keeps all four vie
  assert.deepEqual(map.water[0].near,map.spots.find(x=>x.id==='stone-bath').at);
  assert.deepEqual(map.blocked.find(x=>x.id==='bench-and-bucket').rect,[10,2,1,5]);
  assert.equal(passageThreshold('outdoor'),'entry');
- assert.deepEqual(passageDestinations('outdoor'),[['hallway','縁側廊下']]);
+ assert.deepEqual(passageDestinations('outdoor'),[['bath','大浴場']]);
  assert.equal(ROOM_ZOOM.outdoor,1.78);
 });
 

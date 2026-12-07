@@ -16,6 +16,12 @@ function entrance(from,to){
 test('walkable hallway physically reaches all eight rooms with exact return locations',()=>{
  const hall=playable('hallway'),p=projector(hall.projection);
  for(const room of Object.keys(BATH_PASSAGE)){
+  if(room==='outdoor'){ // reached from the big bath, not the hall
+   const bath=JSON.parse(readFileSync(new URL('../public/maps/bath-walk.json',import.meta.url))); // the map rooms.js loads
+   assert.equal(bath.spots.find(s=>s.id===arrivingAt('bath','outdoor')).room,'outdoor');
+   assert.equal(entrance('bath','outdoor').id,'entry');
+   continue;
+  }
   const door=entrance(room,'hallway');
   assert.equal(door.room,room);
   assert.equal(entrance('hallway',room).id,passageThreshold(room));

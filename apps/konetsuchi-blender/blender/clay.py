@@ -384,31 +384,47 @@ def light_pass(rgb, alpha, bloom=0.55, threshold=0.72, warmth=0.06, vignette=0.2
     return np.clip(out, 0, 1)
 
 
-def flatten_to(png_path, out_path, bg_hex, fmt='WEBP', quality=90, light=True):
-    """Composite the transparent render over a flat backdrop colour, add the light pass, save."""
+def flat_array(png_path, bg_hex, light=True):
+    """Transparent render -> flat RGB float array (Blender row order: bottom-up) with the light pass."""
     import numpy as np
     img = bpy.data.images.load(png_path)
     w, h = img.size
     px = np.empty(w * h * 4, dtype=np.float32)
     img.pixels.foreach_get(px)
+    bpy.data.images.remove(img)
     px = px.reshape(h, w, 4)
     bg = np.array([int(bg_hex.lstrip('#')[i:i + 2], 16) / 255 for i in (0, 2, 4)], dtype=np.float32)
     a = px[..., 3:4]
     rgb = px[..., :3] * a + bg * (1 - a)  # image is sRGB-encoded display values
-    if light:
-        rgb = light_pass(rgb, a)
+    return light_pass(rgb, a) if light else rgb
+
+
+def save_rgb(rgb, out_path, fmt='WEBP', quality=90):
+    import numpy as np
+    h, w = rgb.shape[:2]
+    px = np.ones((h, w, 4), dtype=np.float32)
     px[..., :3] = rgb
-    px[..., 3] = 1
     out = bpy.data.images.new('flat', w, h, alpha=False)
-    out.pixels.foreach_set(px.ravel())
-    out.filepath_raw = out_path
-    out.file_format = fmt
+    out.pixels.foreach_set(np.ascontiguousarray(px).ravel())
     scene = bpy.context.scene
     scene.render.image_settings.file_format = fmt
     scene.render.image_settings.color_mode = 'RGB'
     if fmt == 'WEBP':
         scene.render.image_settings.quality = quality
     out.save_render(out_path, scene=scene)
+    bpy.data.images.remove(out)
+
+
+def crop_px(rgb, rect):
+    """Cut rect [x, y, w, h] (top-left origin, pixels) out of a bottom-up array."""
+    x, y, w, h = rect
+    H = rgb.shape[0]
+    return rgb[H - (y + h):H - y, x:x + w]
+
+
+def flatten_to(png_path, out_path, bg_hex, fmt='WEBP', quality=90, light=True):
+    """Composite the transparent render over a flat backdrop colour, add the light pass, save."""
+    save_rgb(flat_array(png_path, bg_hex, light), out_path, fmt, quality)
 
 
 # ================================================================ room kit
@@ -723,3 +739,39 @@ def sign(prefix, x, y, z, w, h, body, label, label_mat, size=None, vertical=Fals
             text(f'{prefix}_ch{i}', ch, x, y - 0.08, z + h / 2 - step * (i + 0.8), size or step * 0.8, label_mat)
     else:
         text(f'{prefix}_label', label, x, y - 0.08, z, size or min(h * 0.6, w / max(1, len(label)) * 0.9), label_mat)
+
+
+def glass():
+    """Clear sash glass: mostly see-through, but catches reflections."""
+    if 'glass' in _mats:
+        return _mats['glass']
+    m = bpy.data.materials.new('glass')
+    m.use_nodes = True
+    p = m.node_tree.nodes['Principled BSDF']
+    p.inputs['Base Color'].default_value = (0.85, 0.93, 0.95, 1)
+    p.inputs['Roughness'].default_value = 0.04
+    p.inputs['Alpha'].default_value = 0.16
+    p.inputs['Coat Weight'].default_value = 1.0
+    p.inputs['Coat Roughness'].default_value = 0.03
+    for attr, val in (('surface_render_method', 'BLENDED'), ('blend_method', 'BLEND')):
+        try:
+            setattr(m, attr, val)
+        except Exception:
+            pass
+    _mats['glass'] = m
+    return m
+
+
+def sash(prefix, x0, x1, y, h, frame, open_frac=0.0, kick=0.85):
+    """Two-panel glass sliding door with a wooden kick panel; right panel slides left by open_frac."""
+    w = (x1 - x0) / 2
+    for i in range(2):
+        px0 = x0 + i * w - (w * open_frac if i == 1 else 0)
+        dy = 0.02 if i % 2 else 0.1
+        for (a, b, c, d) in ((px0, px0 + 0.08, 0, h), (px0 + w - 0.08, px0 + w, 0, h),
+                             (px0, px0 + w, h - 0.1, h), (px0, px0 + w, kick - 0.05, kick + 0.05),
+                             (px0, px0 + w, h * 0.62 - 0.03, h * 0.62 + 0.03)):
+            rbox(f'{prefix}_frame_{i}_{a:.2f}_{c:.2f}', a, y + dy, c, b, y + dy + 0.07, d, frame, r=0.02)
+        rbox(f'{prefix}_kick_{i}', px0 + 0.05, y + dy + 0.01, 0.0, px0 + w - 0.05, y + dy + 0.06, kick, frame, r=0.02)
+        rbox(f'{prefix}_glass_{i}', px0 + 0.06, y + dy + 0.03, kick, px0 + w - 0.06, y + dy + 0.04, h - 0.08,
+             glass(), r=0.005)

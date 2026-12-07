@@ -8,5 +8,6 @@ export function passageThreshold(room){
 }
 export function passageDestinations(room){
  if(!passageThreshold(room))return [];
+ if(room==='outdoor')return [['bath','大浴場']];
  return [['hallway','縁側廊下']];
 }

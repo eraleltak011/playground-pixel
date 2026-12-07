@@ -41,7 +41,8 @@ test('actual bathhouse thresholds are reachable and link every bath area without
   const m=withCast(map(room),cast[room]),s=m.spots.find(s=>s.id===passageThreshold(room));
   assert.ok(s&&route(m,m.spawn,s.at)!==null,room);
   assert.equal(passageDestinations(room).length,1);
-  assert.ok(passageDestinations(room).every(([id])=>id==='hallway'));
+  // 露天風呂 opens off the big bath (2026-12 layout); every other area returns to the hall.
+  assert.ok(passageDestinations(room).every(([id])=>id===(room==='outdoor'?'bath':'hallway')));
  }
  for(const bad of ['lab-center','town','__proto__'])assert.deepEqual(passageDestinations(bad),[]);
 });

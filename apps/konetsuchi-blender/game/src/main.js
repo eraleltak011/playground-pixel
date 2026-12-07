@@ -8,6 +8,7 @@ import './examine-marker.css';
 import './narrative.css';
 import {inspectableAt,overheadAnchor,markerPosition,mountExamineMarker} from './examine-marker.js';
 import {walkPortal} from './walk-portals.js';
+import {hasSlidingDoor,slideDoor,paintDoors,doorMoving,clearDoors,preloadDoors} from './sliding-doors.js';
 import {mountDialogueArt} from './dialogue-art.js';
 import './dialogue-art.css';
 import {createLostStory,beats as lostBeats} from './lost-and-found.js';
@@ -953,6 +954,7 @@ function render(ms){
  }
  g.translate(c.left,c.top);g.scale(c.zoom,c.zoom);g.translate(-c.x,-c.y);
  g.drawImage(room,0,0,W,H);
+ paintDoors(g,activeRoom,ms);
  const t=ambientClock/1000;
  const bellAnchor=activeRoom==='entry'?entryBellAnchor({adjusted:!!(furniture?.counter&&furniturePlates?.counter)}):null;
  if(activeRoom==='bus'&&ambientMotion&&!reduce.matches&&!busRequested)paintBusPanes(g,busPanes,t);
@@ -1039,7 +1041,7 @@ function frame(ms){
  const manualChanged=isManual||wasManualGesture;
  wasManualGesture=isManual;
  const propMoving=manualChanged||facilityMoving(funState,activeRoom,ms)||propsAnimating(propState,activeRoom,ms)||(ambientMotion&&!reduce.matches&&neighborhoodEventMoving(events,activeRoom,ms))||(activeRoom==='town'&&roadsideMoving(roadState,ms));
- if(needsPaint||didMove||crowdMoving||segment||camera.moving||cameraWasMoving||waterPulses.length||heroMotion.animating||propMoving||propWasAnimating||(ambientMotion&&ms-lastDraw>=32)){
+ if(needsPaint||doorMoving()||didMove||crowdMoving||segment||camera.moving||cameraWasMoving||waterPulses.length||heroMotion.animating||propMoving||propWasAnimating||(ambientMotion&&ms-lastDraw>=32)){
    render(ms);lastDraw=ms;needsPaint=false;
  }
  propWasAnimating=propMoving;requestAnimationFrame(frame);
@@ -1067,6 +1069,8 @@ async function switchRoom(input,{arrive=null,fresh=false,walkThrough=false}={}){
  const loader=$('#loading'),phoneOn=document.body.dataset.phoneMode==='on';
  const move=Boolean(activeRoom&&room&&!riding);
  const physical=move&&walkThrough&&!reduce.matches;
+ const door=move&&walkThrough&&m?.spots.find(s=>same(s.at,cell)&&hasSlidingDoor(activeRoom,s.id));
+ if(door){face='up';await slideDoor(activeRoom,door.id,{scene:sceneFor(activeRoom),tone,reduced:reduce.matches});if(ticket!==requestId)return;}
  const transition=move?threshold.transition(thresholdStyle(activeRoom,slug,walkThrough)):null;
  loader.hidden=Boolean(activeRoom);loader.textContent=wanted.label+'を準備中…';
  if(physical&&phoneOn&&window.scrollY>0)window.scrollTo({top:0,behavior:'instant'});
@@ -1077,7 +1081,7 @@ async function switchRoom(input,{arrive=null,fresh=false,walkThrough=false}={}){
   if(ticket!==requestId)return;
   const nextProjector=projector(map.projection);
   actor=sprite?cast[sceneFor(slug)]??null:null;actorImage=sprite;greetingAt=-Infinity;
-  m=withCast(map,actor);P=nextProjector;rawRoom=art;activeRoom=slug;
+  m=withCast(map,actor);P=nextProjector;rawRoom=art;activeRoom=slug;clearDoors();preloadDoors(slug);
   furniturePlates=fixturesLoaded;furniture=null;
   if(scaleProfiles[slug]){
    if(!furnitureStates.has(slug))furnitureStates.set(slug,createScaleSettings(slug));
@@ -1123,6 +1127,7 @@ async function switchRoom(input,{arrive=null,fresh=false,walkThrough=false}={}){
   history.replaceState(null,'',u);
   loader.hidden=true;
   if(phoneOn&&window.scrollY>0)window.scrollTo({top:0,behavior:'instant'});
+  if(move&&arrive&&hasSlidingDoor(slug,arrive))slideDoor(slug,arrive,{from:1,to:0,dur:420,scene:sceneFor(slug),tone,reduced:reduce.matches});
   if(physical){face=landingDirection();paintThreshold('in',0,face);}
   else {thresholdHero=null;render(performance.now());}
   await transition?.in(physical?q=>paintThreshold('in',q,face):null);

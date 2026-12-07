@@ -3,8 +3,8 @@ import {blenderOpenings} from './blender-art.js';
 
 const directions={
  entry:{entry:'down',noren:'up'},
- hallway:{front:'down','changing-door':'up','bath-door':'up','lounge-door':'up','outdoor-door':'up','courtyard-door':'up','sauna-door':'left','shop-door':'right'},
- bath:{entry:'down'},changing:{entry:'down'},lounge:{entry:'down'},outdoor:{entry:'down'},
+ hallway:{front:'down','changing-door':'up','bath-door':'up','lounge-door':'up','courtyard-door':'up','sauna-door':'left','shop-door':'right'},
+ bath:{entry:'down',window:'up'},changing:{entry:'down'},lounge:{entry:'down'},outdoor:{entry:'down'},
  sauna:{entry:'down'},shop:{entry:'down'},courtyard:{entry:'down'}
 };
 export const isBathCollisionRoom=room=>Object.hasOwn(directions,room);
