@@ -10,9 +10,9 @@ export const cast={
   id:'senpai',name:'先輩のお姉さん',art:'./art/npc-senpai.webp',at:[4,3],
   line:'湯上がりの牛乳、一本冷やしてあるよ。ほら、障子のそばがあったかいから、そこ座りな。'
  },
- shop:{
+ entry:{
   id:'keeper',name:'番台のおじいさん',art:'./art/npc-keeper.webp',at:[8,2],
-  line:'売店じゃ走るんじゃない。……あとな、冷えた牛乳は奥の段にもあるぞ。'
+  line:'靴は揃えとけよ。……あとな、風鈴が鳴ったら、中庭にいい風が来た合図だ。'
  }
 };
 export function withCast(map,who){

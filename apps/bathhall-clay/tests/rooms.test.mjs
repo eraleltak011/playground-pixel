@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {projector,walkable,route} from '../src/space.js';
-const cases=[['bath','../public/map.json','../public/art/room.webp'],...['changing','lounge','outdoor','sauna','shop'].map(k=>[k,'../public/maps/'+k+'.json','../public/art/'+k+'.webp'])];
+const cases=[['bath','../public/map.json','../public/art/room.webp'],...['changing','lounge','outdoor','sauna','shop','entry','courtyard'].map(k=>[k,'../public/maps/'+k+'.json','../public/art/'+k+'.webp'])];
 for(const [slug,file,plate] of cases){
  test(slug+' / 描画データと全見どころに歩けること',()=>{
   const m=JSON.parse(readFileSync(new URL(file,import.meta.url),'utf8'));

@@ -1,3 +1,5 @@
+import {createVisitorMotion,drawVisitorPose} from './visitor-motion.js';
+import {PROPS,createPropState,nearProp,propLabel,activateProp,propsAnimating,paintProps,chimeProp} from './props.js';
 import {cast,withCast,beside,findApproach} from './cast.js';
 import {prepareLightPlate} from './light.js';
 import {prepareGrove,paintGrove} from './grove.js';
@@ -11,7 +13,9 @@ const buttons=new Map(),held=new Map(),reduce=matchMedia('(prefers-reduced-motio
 const W=1440,H=811;canvas.width=W;canvas.height=H;canvas.style.aspectRatio=W+'/'+H;
 const same=(a,b)=>a?.[0]===b?.[0]&&a?.[1]===b?.[1], lerp=(a,b,q)=>a+(b-a)*q;
 const keys={ArrowUp:'up',ArrowRight:'right',ArrowDown:'down',ArrowLeft:'left',w:'up',d:'right',s:'down',a:'left'};
-const col={down:0,right:1,left:1,up:2};
+const heroMotion=createVisitorMotion(),propState=createPropState(),propButton=$('#prop-toggle');
+const gestureButtons=[...document.querySelectorAll('[data-gesture]')];
+let propWasAnimating=false;
 let m,P,room,visitor,cell,face='down',segment=null,queue=[],destination=null,spotTarget=null,walkTick=0,last=0,waterPulses=[];
 const rooms={
  bath:{label:'大浴場',map:'./map.json',art:'./art/room.webp',note:'青釉の湯船と庭窓のある、最初の大浴場。'},
@@ -19,7 +23,9 @@ const rooms={
  lounge:{label:'休憩所',map:'./maps/lounge.json',art:'./art/lounge.webp',note:'湯上がりに、畳と飲み物でひと休み。'},
  outdoor:{label:'露天風呂',map:'./maps/outdoor.json',art:'./art/outdoor.webp',note:'庭石と木漏れ日の、外の湯。'},
  sauna:{label:'サウナ',map:'./maps/sauna.json',art:'./art/sauna.webp',note:'木の段と丸いサウナストーンの部屋。'},
- shop:{label:'売店',map:'./maps/shop.json',art:'./art/shop.webp',note:'小さな菓子や牛乳瓶が並ぶ、湯屋の売店。'}
+ shop:{label:'売店',map:'./maps/shop.json',art:'./art/shop.webp',note:'小さな菓子や牛乳瓶が並ぶ、湯屋の売店。'},
+ entry:{label:'玄関・番台',map:'./maps/entry.json',art:'./art/entry.webp',note:'靴をそろえたら、のれんの向こうへ。'},
+ courtyard:{label:'涼み中庭',map:'./maps/courtyard.json',art:'./art/courtyard.webp',note:'湯上がりの風と、小さな風鈴。'}
 };
 const roomButtons=[...document.querySelectorAll('.room-switch button')];
 const cache=new Map(),positions=new Map(),renderCache=new Map();
@@ -155,9 +161,31 @@ function step(dir){
  const next=[x+dx,y+dy];
  if(walkable(m,...next))start(next);
 }
+const motionNames={dab:'タオルで頬を拭いた。',cheer:'思わず両手をあげた。',skip:'ぽん、と小さく跳ねた。'};
+function gesture(id){
+ if(!m||loading||!heroMotion.trigger(id))return;
+ needsPaint=true;live.textContent=motionNames[id];
+}
+function propAt(){return !loading&&!segment&&nearProp(activeRoom,cell,m);}
+function useProp(){
+ const p=propAt();if(!p)return;
+ const text=activateProp(propState,p,performance.now());
+ if(!text)return;
+ chimeProp(p);
+ live.textContent=text;note.textContent=text;
+ document.body.dataset.prop=p.id;needsPaint=true;
+}
+function refreshProps(){
+ const p=propAt(),candidate=PROPS[activeRoom];
+ propButton.hidden=!candidate;propButton.disabled=!p;
+ const name=propLabel(propState,p??candidate);
+ if(propButton.textContent!==name)propButton.textContent=name;
+ for(const b of gestureButtons)b.disabled=reduce.matches||(!!segment&&b.dataset.gesture!=='skip');
+}
+
 function touchWater(){
  const w=waterAt();if(!w)return;
- waterPulses.push({id:w.id,at:performance.now()});
+ waterPulses.push({id:w.id,at:performance.now()});heroMotion.trigger('cheer');
  document.body.dataset.touched=w.id;
  live.textContent='水面に小さな輪が広がりました。';
  note.textContent='湯面に、輪がひとつ、ふたつ。';
@@ -174,10 +202,12 @@ function bind(){
  for(const b of roomButtons)b.addEventListener('click',()=>switchRoom(b.dataset.room));
  for(const b of timeButtons)b.addEventListener('click',()=>setTone(b.dataset.time));
  action.addEventListener('click',touchWater);
+ propButton.addEventListener('click',useProp);
+ for(const b of gestureButtons)b.addEventListener('click',()=>gesture(b.dataset.gesture));
  window.addEventListener('keydown',e=>{
   if(loading||!m||e.altKey||e.ctrlKey||e.metaKey||e.target instanceof HTMLButtonElement&&e.key===' ')return;
   const k=e.key,dir=keys[k]??keys[k.toLowerCase()];
-  if(k.toLowerCase()==='e'&&!e.repeat){touchWater();return;}
+  if(k.toLowerCase()==='e'&&!e.repeat){if(propAt())useProp();else touchWater();return;}
   if(!dir)return;e.preventDefault();
   if(!held.has(e.code)){held.set(e.code,dir);if(!segment)step(dir);}
  });
@@ -251,17 +281,12 @@ function waterFX(ms){
 }
 function person(px,py,depth,ms){
  const size=lerp(105,162,Math.max(0,Math.min(1,depth)));
- const breathe=!segment&&ambientEver&&!reduce.matches?1+Math.sin(ambientClock*.0023)*.014:1;
- const h=size,w=size*160/220;
  const shadow=g.createRadialGradient(px,py+1,1,px,py+2,30+depth*9);
  shadow.addColorStop(0,'rgba(62,39,31,.5)');shadow.addColorStop(1,'rgba(65,44,36,0)');
  g.fillStyle=shadow;ellipse(px,py+2,31+depth*9,9+depth*3);g.fill();
- const seq=[1,0,2,0];
- const row=segment&&!reduce.matches?seq[Math.floor(walkTick/92)%4]:0,d=col[face];
- const bob=segment&&!reduce.matches?Math.sin(walkTick*Math.PI/93.5)**2*2.9:0;
- g.save();g.translate(px,py-bob);g.scale(face==='left'?-1:1,breathe);if(tone==='night')g.filter='brightness(.84) saturate(.88)';
- g.drawImage(visitor,d*160,row*220,160,220,-w/2,-h*.967,w,h);
- g.restore();
+ const pose=heroMotion.pose();
+ if(document.body.dataset.gesture!==pose.state)document.body.dataset.gesture=pose.state;
+ drawVisitorPose(g,visitor,pose,{x:px,y:py,size,face,night:tone==='night'});
 }
 function foreground(y){
  if(activeRoom!=='bath'){
@@ -307,6 +332,7 @@ function render(ms){
   if(groveLayer)paintGrove(g,groveLayer,t);
   paintAmbient(g,ambientLayer,W,H,t,tone==='night');
  }
+ paintProps(g,propState,activeRoom,W,H,ms,{night:tone==='night',reduced:reduce.matches,plate:room});
  waterFX(ms);
  paintFlow(g,activeRoom,m,W,H,ambientClock/1000,tapOn);
  let [x,y]=xy(cell),z=cell[1]/(m.rows-1);
@@ -342,12 +368,14 @@ function frame(ms){
   else if(queue.length)start(queue.shift());
   else if(document.body.dataset.moving==='true')finished();
  }
- action.disabled=!waterAt();tapButton.hidden=!nearTap();
+ heroMotion.update(dt,{moving:Boolean(segment),reduced:reduce.matches,active:ambientMotion});
+ refreshProps();action.disabled=!waterAt();tapButton.hidden=!nearTap();
  if(actor&&actorImage)talkButton.disabled=loading;
- if(needsPaint||didMove||segment||waterPulses.length||(ambientMotion&&ms-lastDraw>=32)){
+ const propMoving=propsAnimating(propState,activeRoom,ms);
+ if(needsPaint||didMove||segment||waterPulses.length||heroMotion.animating||propMoving||propWasAnimating||(ambientMotion&&ms-lastDraw>=32)){
    render(ms);lastDraw=ms;needsPaint=false;
  }
- requestAnimationFrame(frame);
+ propWasAnimating=propMoving;requestAnimationFrame(frame);
 }
 async function switchRoom(input){
  const slug=requested(input),wanted=rooms[slug];
@@ -367,7 +395,7 @@ async function switchRoom(input){
   if(actor){talkButton.textContent=actor.name+'と話す';document.body.dataset.npc=actor.id;}else delete document.body.dataset.npc;
   chooseLayers();
   cell=positions.has(slug)&&walkable(m,...positions.get(slug))?positions.get(slug):m.spawn;
-  face='down';waterPulses=[];walkTick=0;
+  face='down';waterPulses=[];walkTick=0;heroMotion.reset();propWasAnimating=false;delete document.body.dataset.prop;
   mountSpots();
   const landmark=m.spots.find(s=>same(s.at,cell));
   if(landmark)describe(landmark);else finished();
@@ -379,7 +407,7 @@ async function switchRoom(input){
   document.body.dataset.ready='true';
   const u=new URL(location.href);if(slug==='bath')u.searchParams.delete('room');else u.searchParams.set('room',slug);
   history.replaceState(null,'',u);
-  loader.hidden=true;loading=false;
+  loader.hidden=true;loading=false;refreshProps();
   render(performance.now());
  }catch(e){
   if(ticket!==requestId)return;
