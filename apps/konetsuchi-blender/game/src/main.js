@@ -10,7 +10,9 @@ import {inspectableAt,overheadAnchor,markerPosition,mountExamineMarker} from './
 import {walkPortal} from './walk-portals.js';
 import {blenderRooms} from './blender-art.js';
 import {paintSteam} from './steam.js';
-import {seatsFor,seatAt,paintSeat,preloadSeats,sitFoot,SIT_SQUASH} from './seats.js';
+import {seatsFor,seatAt,paintSeat,preloadSeats,sitFoot,propsFor,paintPropSprite} from './seats.js';
+import {packKey,drawPack,preloadPack} from './hero-pack.js';
+import {wornIn,enterRoom,wardrobeAt,wardrobeLabel,toggleWardrobe} from './wardrobe.js';
 import {hasSlidingDoor,slideDoor,paintDoors,doorMoving,clearDoors,preloadDoors} from './sliding-doors.js';
 import {mountDialogueArt} from './dialogue-art.js';
 import './dialogue-art.css';
@@ -91,7 +93,7 @@ const overviewButton=$('#overview-toggle');
 let overview=false;
 mountControlPresets($('#control-presets'),{body:document.body});
 const same=(a,b)=>a?.[0]===b?.[0]&&a?.[1]===b?.[1], lerp=(a,b,q)=>a+(b-a)*q;
-const heroMotion=createVisitorMotion(),propState=createPropState(),propButton=$('#prop-toggle');
+const heroMotion=createVisitorMotion(),propState=createPropState(),propButton=$('#prop-toggle'),wardrobeButton=$('#wardrobe');
 const funState=createFacilityState(),funButton=$('#facility-use'),journey=$('#bus-journey'),busButton=$('#bus-board');
 const stationCard=$('#station-card'),busStrip=$('#bus-strip');let riding=false;
 const initialBound=new URL(location.href).searchParams.get('bound');let busBound=initialBound==='town'?'town':'station',busRequested=false;
@@ -690,7 +692,15 @@ function useProp(){
  reportInspection(text,propLabel(propState,p));
  document.body.dataset.prop=p.id;needsPaint=true;
 }
+function wardrobeHere(){return !loading&&!segment&&wardrobeAt(activeRoom,cell,m);}
+function useWardrobe(){
+ if(!wardrobeHere())return;
+ const text=toggleWardrobe();
+ reportInspection(text,'着替え');heroMotion.reset();needsPaint=true;
+}
 function refreshProps(){
+ const w=!!wardrobeHere();wardrobeButton.hidden=!w;
+ if(w&&wardrobeButton.textContent!==wardrobeLabel())wardrobeButton.textContent=wardrobeLabel();
  const p=propAt(),candidate=PROPS[activeRoom];
  propButton.hidden=!candidate;propButton.disabled=!p;
  const name=propLabel(propState,p??candidate);
@@ -733,7 +743,7 @@ function bind(){
 
  for(const b of timeButtons)b.addEventListener('click',()=>setTone(b.dataset.time));
  action.addEventListener('click',touchWater);
- propButton.addEventListener('click',useProp);
+ propButton.addEventListener('click',useProp);wardrobeButton.addEventListener('click',useWardrobe);
  doorButton.addEventListener('click',goDoor);marketButton.addEventListener('click',useMarket);roadButton.addEventListener('click',useRoad);
  $('#bus-close').addEventListener('click',()=>{closeBus();if(!roadButton.hidden)roadButton.focus({preventScroll:true});});
  busButton.addEventListener('click',()=>ride('station'));funButton.addEventListener('click',useFun);
@@ -855,9 +865,12 @@ function person(px,py,depth,ms){
  const seat=seated();
  if((document.body.dataset.seated??'')!==(seat?.id??''))seat?document.body.dataset.seated=seat.id:delete document.body.dataset.seated;
  const opts={x:px,y:py,size,face:seat?.face??face,night:tone==='night'};
- if(seat){g.save();g.translate(px,py);g.scale(1,SIT_SQUASH);g.translate(-px,-py);} // placeholder until the sitting pose arrives
- if(outfitFor(activeRoom)==='bathwear'||!casualVisitor)drawVisitorPose(g,visitor,pose,opts);else drawCasual(g,(homeLife.coat==='teal'&&tealVisitor)||casualVisitor,pose,opts);
- if(seat)g.restore();
+ const worn=wornIn(activeRoom,outfitFor(activeRoom)==='casual'&&casualVisitor?'casual':'work');
+ if(document.body.dataset.worn!==worn)document.body.dataset.worn=worn;
+ const key=packKey(worn,pose,opts.face,{seated:!!seat});
+ if(!(key&&drawPack(g,key,{...opts,pose}))){ // pack frames (sitting, towel) fall back to the atlas while loading
+  if(worn!=='casual')drawVisitorPose(g,visitor,pose,opts);else drawCasual(g,(homeLife.coat==='teal'&&tealVisitor)||casualVisitor,pose,opts);
+ }
  if(marketState.wrapped&&['market','town','entry'].includes(activeRoom))paintBag(px,py,size);
  else if(roadState.cider&&activeRoom==='town')paintRamune(g,px,py,size,face);
 }
@@ -1006,6 +1019,7 @@ function render(ms){
  if(actor&&actorImage)painters.push([xy(actor.at)[1],()=>drawNpc(actor,actorImage,ms)]);
  const seatNow=seated();
  for(const s of seatsFor(activeRoom))painters.push([s.foot[1]-.5,()=>paintSeat(g,activeRoom,s)]);
+ for(const s of propsFor(activeRoom))painters.push([s.foot[1]-.5,()=>paintPropSprite(g,activeRoom,s)]);
  painters.push([seatNow?Math.max(y,seatNow.foot[1]):y,()=>person(x,y,z,ms)]);
  if(crowd&&folkArt)for(const guest of crowd.people){
   const [gx,gy]=folkFoot(guest);painters.push([gy,()=>paintFolk(guest,gx,gy,ms)]);
@@ -1096,7 +1110,7 @@ async function switchRoom(input,{arrive=null,fresh=false,walkThrough=false}={}){
   if(ticket!==requestId)return;
   const nextProjector=projector(map.projection);
   actor=sprite?cast[sceneFor(slug)]??null:null;actorImage=sprite;greetingAt=-Infinity;
-  m=withCast(map,actor);P=nextProjector;rawRoom=art;activeRoom=slug;clearDoors();preloadDoors(slug);preloadSeats(slug);
+  m=withCast(map,actor);P=nextProjector;rawRoom=art;activeRoom=slug;clearDoors();preloadDoors(slug);preloadSeats(slug);enterRoom(slug);preloadPack('');
   furniturePlates=fixturesLoaded;furniture=null;
   if(scaleProfiles[slug]){
    if(!furnitureStates.has(slug))furnitureStates.set(slug,createScaleSettings(slug));

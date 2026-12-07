@@ -414,5 +414,11 @@ if not PREVIEW:
     meta['seats'] = [{'id': sid, 'cell': [int(top[0]), ROWS - 1 - int(top[1])], 'rect': rects[sid],
                       'foot': clay.px(scene, cam, (top[0], top[1] - 0.05, 0)), 'sit': clay.px(scene, cam, top),
                       'face': 'left'} for sid, top in SEATS]
+    # props people can stand behind: drawn again over the hero when the hero is further back
+    FRONT_PROPS = {'shelf': (('towel_shelf', 'towel_basket', 'flower'), (12.2, 0.3)),
+                   'buckets': (('stack_bucket_',), (2.28, 0.48))}
+    prects = clay.render_sprites(scene, 'bath', BG, {k: v[0] for k, v in FRONT_PROPS.items()})
+    meta['props'] = [{'id': k, 'rect': prects[k], 'foot': clay.px(scene, cam, (*v[1], 0))}
+                     for k, v in FRONT_PROPS.items() if k in prects]
     with open(os.path.join(clay.DEMO, 'out', 'meta', 'bath-walk.json'), 'w') as f:
         clay.json.dump(meta, f, ensure_ascii=False, indent=1)

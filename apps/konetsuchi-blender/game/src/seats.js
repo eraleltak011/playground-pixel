@@ -1,11 +1,12 @@
 // Seats (stools) rendered in Blender as separate sprites, lit and occluded like the room.
 // They are depth-sorted with the people, and stepping onto a seat's cell sits the hero on it.
-// The sitting pose itself comes with the hero model later: until then the hero is drawn at the
-// seat top, facing the seat's direction, slightly compressed (see SIT_SQUASH).
-import {blenderSeats} from './blender-art.js';
+// The hero sits with the pack's sit frames (see hero-pack.js), feet on the floor in front of it.
+// Other room props that people can walk behind (shelves, stacked buckets) are sprites too, so
+// they cover the hero instead of being walked through.
+import {blenderSeats,blenderProps} from './blender-art.js';
 
 const images=new Map();
-export const SIT_SQUASH=.72;
+export const propsFor=room=>blenderProps[room]??[];
 export const seatsFor=room=>blenderSeats[room]??[];
 export function seatAt(room,cell){
  if(!cell)return null;
@@ -18,12 +19,13 @@ function image(room,id){
  }
  return images.get(key);
 }
-export function preloadSeats(room){for(const s of seatsFor(room))image(room,s.id);}
+export function preloadSeats(room){for(const s of [...seatsFor(room),...propsFor(room)])image(room,s.id);}
 export function paintSeat(g,room,seat){
  const img=image(room,seat.id);
  if(!img.complete||!img.naturalWidth)return;
  const [x,y,w,h]=seat.rect;g.drawImage(img,x,y,w,h);
 }
-// Where the hero's feet go while seated (placeholder): on the floor just in front of the stool,
-// toward the mirror, so the compressed figure's hips line up with the seat.
-export const sitFoot=seat=>[seat.foot[0]+(seat.face==='left'?-10:seat.face==='right'?10:0),seat.foot[1]+3];
+export const paintPropSprite=paintSeat;
+// Where the hero's feet go while seated: on the floor just in front of the stool, toward the
+// direction it faces, so the sit frame's hips land on the seat.
+export const sitFoot=seat=>[seat.foot[0]+(seat.face==='left'?8:seat.face==='right'?-8:0),seat.foot[1]+2];
