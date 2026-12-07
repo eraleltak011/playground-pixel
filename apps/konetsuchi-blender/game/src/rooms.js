@@ -1,0 +1,31 @@
+// Every walkable scene: its label, floor map, backdrop plate and one-line note.
+// main.js, the area picker and the map tests all read this one table.
+export const rooms={
+ home:{label:'主人公の自宅',map:'./maps/home.json',art:'./art/home.webp',note:'裏通りの先の小さな畳部屋。着替えて、机を調べて、ひと休みできる。'},
+ hallway:{label:'縁側廊下',map:'./maps/hallway.json',art:'./art/hallway.webp',note:'木の廊下を歩いて、のれんの先へ。庭のそばに絵はがきの棚。'},
+ river:{label:'川辺の小公園',map:'./maps/river.json',art:'./art/river.webp',note:'裏通りの先、田んぼの向こうを見渡せる川のほとり。'},
+ 'lab-center':{label:'主人公中心・サイズ固定',map:'./map.json',art:'./art/room.webp',note:'キャラが画面中央に留まったまま、同じ大浴場の奥まで歩く。'},
+ 'lab-side':{label:'真横・左右スクロール',map:'./maps/bath-side.json',art:'./art/bath-side.webp',note:'左右に歩いて、浴槽の縁と洗い場を横から眺める。'},
+ 'lab-oblique':{label:'斜め・固定',map:'./map.json',art:'./art/room.webp',note:'いつもの斜め俯瞰。大浴場を引いた画面で比較する。'},
+ 'lab-top':{label:'完全見下ろし・固定',map:'./maps/bath-top.json',art:'./art/bath-top.webp',note:'真上から大浴場をひと目で見渡す。'},
+ 'lab-follow':{label:'完全見下ろし・追従',map:'./maps/bath-top.json',art:'./art/bath-top.webp',note:'同じ真上マップに寄って、歩くキャラを追いかける。'},
+ bus:{label:'町内バスの車内',map:'./maps/bus.json',art:'./art/bus.webp',note:'窓とつり革の間を歩いて、降り口へ。'},
+ 'mall-food':{label:'駅前モール 1F 食品',map:'./maps/mall-food.json',art:'./art/mall-food.webp',note:'駅の改札とは別の入口。焼き菓子と手みやげ。'},
+ 'mall-style':{label:'駅前モール 2F 服と雑貨',map:'./maps/mall-style.json',art:'./art/mall-style.webp',note:'服と器を眺めて、奥のエスカレーターへ。'},
+ 'mall-books':{label:'駅前モール 3F 本とカフェ',map:'./maps/mall-books.json',art:'./art/mall-books.webp',note:'本を一冊選んで、窓際でひと息。'},
+ lanes:{label:'裏通り',map:'./maps/lanes.json',art:'./art/lanes.webp',note:'表の県道を曲がった先。三つの扉が並ぶ。'},
+ pachinko:{label:'パチンコ店',map:'./maps/pachinko.json',art:'./art/pachinko.webp',note:'古い台やランプを眺められる、ひっそりした店内。'},
+ reuse:{label:'リユース店',map:'./maps/reuse.json',art:'./art/reuse.webp',note:'ラジオ、古い食器、誰かの大事だったもの。'},
+ office:{label:'古いビル',map:'./maps/office.json',art:'./art/office.webp',note:'表札のよく読めない会社。受付には赤い電話。'},
+ station:{label:'こね土中央駅・改札',map:'./maps/station.json',art:'./art/station.webp',note:'改札と売店のあるコンコース。駅前から帰りのバスに乗れる。'},
+ town:{label:'こね土町・県道沿い',map:'./maps/town.json',art:'./art/town.webp',note:'県道沿いに、古い銭湯と近所のスーパー。'},
+ market:{label:'スーパー',map:'./maps/market.json',art:'./art/market.webp',note:'かごを手に、棚から好きなものをえらぶ。'},
+ bath:{label:'大浴場',map:'./maps/bath-walk.json',art:'./art/room.webp',note:'青釉の湯船と庭窓のある、最初の大浴場。'},
+ changing:{label:'脱衣所',map:'./maps/changing.json',art:'./art/changing.webp',note:'籠と木の棚が並ぶ、湯屋の身支度の部屋。'},
+ lounge:{label:'休憩所',map:'./maps/lounge.json',art:'./art/lounge.webp',note:'湯上がりに、畳と飲み物でひと休み。'},
+ outdoor:{label:'露天風呂',map:'./maps/outdoor.json',art:'./art/outdoor.webp',note:'庭石と木漏れ日の、外の湯。'},
+ sauna:{label:'サウナ',map:'./maps/sauna.json',art:'./art/sauna.webp',note:'木の段と丸いサウナストーンの部屋。'},
+ shop:{label:'売店',map:'./maps/shop.json',art:'./art/shop.webp',note:'小さな菓子や牛乳瓶が並ぶ、湯屋の売店。'},
+ entry:{label:'玄関・番台',map:'./maps/entry.json',art:'./art/entry.webp',note:'靴をそろえたら、のれんの向こうへ。'},
+ courtyard:{label:'涼み中庭',map:'./maps/courtyard.json',art:'./art/courtyard.webp',note:'湯上がりの風と、小さな風鈴。'}
+};

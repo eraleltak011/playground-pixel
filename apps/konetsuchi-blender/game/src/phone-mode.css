@@ -1,0 +1,58 @@
+/* Portrait console: map and thumb controls are together, map artwork is unchanged. */
+#phone-toggle{min-height:44px;font-size:.85rem}
+.phone-pad[hidden]{display:none}
+[data-phone-mode=on]{background:#231d1b}
+[data-phone-mode=on] main{display:flex;flex-direction:column;max-width:460px;padding:8px max(8px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+[data-phone-mode=on] .game-header{order:-10;display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 1px 7px;min-width:0}
+[data-phone-mode=on] .game-header p{display:none}
+[data-phone-mode=on] .game-header h1{font-size:clamp(1.35rem,6vw,1.82rem);letter-spacing:.025em;white-space:nowrap;margin:0}
+[data-phone-mode=on] .panel{order:-9;background:#3e2c26;border-radius:14px;box-shadow:0 8px 24px #170e0f99}
+[data-phone-mode=on] .panel .stage{border-bottom:1px solid #a6755a}
+[data-phone-mode=on] .panel .bar{font-size:.82rem;gap:4px 8px}
+[data-phone-mode=on] #spot-note{flex-basis:100%;line-height:1.4}
+[data-phone-mode=on] .scene-toolbar{order:-8;margin:9px 0 5px}
+[data-phone-mode=on] .season-strip{order:-7}
+[data-phone-mode=on] .control-sheet .pad{display:none!important}
+[data-phone-mode=on] .control-sheet{flex-direction:column;align-items:stretch}
+.phone-pad{background:linear-gradient(145deg,#4e352b,#30241f);color:#fff3dc;padding:5px 10px 8px}
+.phone-pad__rail{display:flex;justify-content:space-between;align-items:center;color:#f5cba0;font-weight:700;font-size:.82rem;margin-bottom:2px}
+.phone-pad__rail a{color:#ffe1ad;padding:4px 2px;text-underline-offset:.2em;min-height:30px;display:grid;align-items:center}
+.phone-pad__keys{display:grid;grid-template-columns:auto minmax(90px,1fr);align-items:center;gap:clamp(8px,4vw,20px)}
+.phone-dpad{display:grid;grid-template-columns:repeat(3,clamp(46px,13.7vw,57px));grid-template-rows:repeat(3,clamp(42px,12vw,50px));gap:4px}
+.phone-dpad button{padding:0;width:100%;height:100%;min-height:42px;touch-action:none;user-select:none;font-size:1.21rem;border-radius:9px;background:#694c3d;box-shadow:0 2px 0 #1b1411 inset,0 2px 0 #1b1411;border-color:#ad8a70}
+.phone-dpad button[data-dir=up]{grid-area:1/2}
+.phone-dpad button[data-dir=left]{grid-area:2/1}
+.phone-dpad button[data-dir=right]{grid-area:2/3}
+.phone-dpad button[data-dir=down]{grid-area:3/2}
+.phone-dpad span{grid-area:2/2;display:grid;place-items:center;color:#d3aa8d;font-size:1rem;background:#49342d;border-radius:8px}
+.phone-dpad button:active{background:#bc896a}
+.phone-actions{display:grid;gap:7px;min-width:0}
+.phone-actions button{display:grid;grid-template-columns:1.55em minmax(0,1fr);gap:6px;align-items:center;justify-items:start;text-align:left;min-height:47px;padding:5px 6px;border-radius:10px;line-height:1.3;white-space:normal;overflow-wrap:anywhere;font-size:clamp(.8rem,3.6vw,1rem)}
+.phone-actions button:first-child{min-height:58px;background:#e3b079;color:#2b1c15;border-color:#f9d5aa}
+.phone-actions button span{display:grid;place-items:center;width:1.5em;height:1.5em;background:#311f18cc;color:#fff0d9;border-radius:50%}
+.phone-actions button:disabled{opacity:.67}
+[data-phone-mode=on] :is(#bus-card,#station-card,#folk-chat,#cast-chat):not([hidden]){position:fixed;bottom:max(9px,env(safe-area-inset-bottom));margin:0 auto;width:min(434px,calc(100% - 20px));left:0;right:0;max-height:min(58dvh,430px);overflow:auto;z-index:6;box-shadow:0 0 0 100vmax #18111276,0 -8px 24px #170e0f80}
+@media(max-width:340px){.phone-pad{padding-inline:6px}.phone-pad__keys{gap:7px}.phone-dpad{gap:3px}.phone-actions button{gap:3px}}
+
+#map-shortcuts{flex:1 1 100%;min-width:0}
+body:not([data-phone-mode=on]) #map-shortcuts>summary{display:none}
+[data-phone-mode=on] #map-shortcuts{border:1px solid #a9816599;border-radius:10px;background:#49362d}
+[data-phone-mode=on] #map-shortcuts>summary{min-height:42px;padding:.55rem .65rem;color:#f7deb9;font-size:.83rem;font-weight:750;cursor:pointer}
+[data-phone-mode=on] #map-shortcuts[open]>nav{margin:0 4px 4px}
+.phone-pad__rail #phone-shortcuts{background:none;border:0;color:#ffe1ad;min-height:34px;padding:4px;text-decoration:underline;text-underline-offset:.2em;font-size:.82rem}
+#stage-dialogue{display:none}
+[data-phone-mode=on] #stage-dialogue{display:block;position:absolute;inset:0;z-index:3;pointer-events:none}
+[data-phone-mode=on] #stage :is(#folk-chat,#cast-chat):not([hidden]){
+ position:absolute;inset:auto 6px 6px;width:auto;margin:0;max-height:60%;overflow:auto;overscroll-behavior:contain;
+ background:rgba(42,28,26,.85);color:#fff4e5;box-shadow:0 5px 16px #170e0d60;
+ border:1px solid #f0c49c92;backdrop-filter:blur(3px);pointer-events:auto;
+}
+[data-phone-mode=on] #stage :is(#folk-name,#cast-name){color:#ffd8ad}
+[data-phone-mode=on] #stage #cast-chat.has-dialogue-portrait:not([hidden]){grid-template-columns:clamp(58px,21vw,82px) minmax(0,1fr)}
+[data-phone-mode=on] #stage #cast-chat.has-dialogue-portrait>p{font-size:.9rem;line-height:1.45}
+[data-phone-mode=on] #stage #cast-chat .cast-tools button{min-height:36px;font-size:.76rem}
+[data-phone-mode=on] #stage #folk-chat button{min-height:36px}
+[data-phone-mode=on] #stage #cast-chat.has-dialogue-portrait #cast-portrait{grid-row:1}
+[data-phone-mode=on] #stage #cast-chat.has-dialogue-portrait .cast-tools,
+[data-phone-mode=on] #stage #cast-chat.has-dialogue-portrait #cast-cue{grid-column:1 / -1}
+[data-phone-mode=on] #stage :is(#folk-chat,#cast-chat):not([hidden]){background:rgba(42,28,26,.78);backdrop-filter:blur(2px)}

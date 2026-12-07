@@ -1,0 +1,22 @@
+#fieldnotes{margin:8px 0;border:1px solid #b39877;border-radius:12px;background:#e6e5c7;color:#382f28;overflow:hidden}
+#fieldnotes>summary{display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-height:48px;padding:0 .75rem;cursor:pointer;font-weight:800}
+.photo-count{border-radius:100px;background:#52745a;color:#fff;padding:.18em .63em;font-size:.82rem;font-variant-numeric:tabular-nums}
+.photo-inside{padding:0 .65rem .7rem;border-top:1px solid #b39877}
+.photo-intro,.photo-local,.photo-complete{margin:.53rem 0;font-size:.88rem;line-height:1.48}
+.photo-complete{padding:.52rem;background:#365c4c;color:#fff7db;border-radius:7px;font-weight:760}
+.photo-grid{list-style:none;margin:0;padding:0;display:grid;gap:.5rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr))}
+.photo-card{min-width:0;background:#fff5dd;color:#423229;border-radius:8px;padding:.46rem;border:1px solid #b39877;display:grid;gap:.24rem;align-content:start}
+.photo-card[data-taken=true]{border-color:#719674}
+.photo-frame{position:relative;display:grid;place-items:center;overflow:hidden;border-radius:5px;aspect-ratio:16/9;background:repeating-linear-gradient(135deg,#ddd1a8,#ddd1a8 5px,#eee6c5 5px,#eee6c5 10px)}
+.photo-image{width:100%;height:100%;object-fit:cover;display:block}
+.photo-image[hidden],.photo-empty[hidden],.photo-complete[hidden]{display:none}
+.photo-empty{padding:.25em .65em;border-radius:99px;background:#fff5dd;color:#584836;font-size:.84rem;font-weight:700}
+.photo-title{font-size:.94rem}
+.photo-place,.photo-hint{font-size:.84rem;line-height:1.42}
+.photo-place{color:#635240}
+#fieldnotes .photo-visit{justify-self:start;min-height:44px;background:#ebe4ce;border-color:#9e865e;color:#463926;padding:0 .65rem}
+#photo-capture{min-height:44px;background:#42664f;border-color:#274b35;color:#fff9dd}
+#photo-capture:disabled{opacity:1;background:#e3dec1;border-color:#a4976d;color:#534a37}
+body[data-time=night] #fieldnotes{background:#343d37;border-color:#869687;color:#eee8cf}
+body[data-time=night] .photo-inside{border-color:#869687}
+@media(max-width:370px){.photo-grid{grid-template-columns:1fr 1fr}.photo-card{padding:.37rem}}

@@ -1,0 +1,5 @@
+game/node_modules/
+game/dist/
+out/
+reference/Konetsuchi-Blender-Reference/
+__pycache__/

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#502f26"><title>こね土の湯｜PLAYGROUND PIXEL</title><link rel="stylesheet" href="./style.css"><script type="module" src="./src/main.js"></script></head>
+<body><main>
+<header class="game-header"><p class="kicker"><span>PLAYGROUND PIXEL</span><span class="chip">A ／ CLAY BATHHOUSE</span></p><h1>こね土の湯<span>。</span></h1><p>粘土の湯客と、湯屋から町へ。22のマップを歩いて、お店の人に声をかけてみよう。場所を見渡したいときは「全体表示」。</p><button id="phone-toggle" type="button" aria-pressed="false" aria-controls="phone-pad">スマホ縦持ち</button></header>
+<div class="scene-toolbar"><details id="map-shortcuts" open><summary>マップのショートカット</summary><nav id="area-picker" aria-label="エリアと場所を選ぶ"></nav></details><div class="time-switch" role="group" aria-label="時間帯">
+<button data-time="day" type="button" aria-pressed="true" disabled>昼</button><button data-time="night" type="button" aria-pressed="false" disabled>夜</button>
+</div></div>
+<div class="season-strip"><button id="season-toggle" type="button" aria-pressed="false">柚子湯の日</button><p id="season-note" hidden><strong>今日は柚子湯</strong><span>スーパーから届いた柚子が、大浴場に浮かんでいます。</span></p><button id="people-open" type="button" aria-controls="people">人物帖を開く</button><button id="bgm-toggle" type="button" aria-pressed="false">♪ BGM：オフ</button></div>
+<section id="test-card" class="test-card" aria-label="カメラ比較" hidden><div><strong id="test-mode"></strong><span id="test-note"></span></div><button id="test-reset" type="button">入口へ戻る</button></section>
+<section class="panel" aria-label="こね土の湯を歩く">
+<div class="stage" id="stage">
+  <canvas id="view" width="1440" height="900" aria-label="こね土の湯と商店街を歩くマップ。床をタップ、または下の方向ボタンで移動します。"></canvas>
+  <p id="home-wallet" class="home-wallet" hidden aria-live="polite"></p>
+  <div id="stage-dialogue"></div>
+  <p id="loading" role="status">湯屋を準備中…</p>
+  <div id="bus-journey" class="bus-journey" role="status" hidden><div class="bus-trip"><div class="bus-move" aria-hidden="true"><svg viewBox="0 0 120 62" width="126" height="66"><rect x="4" y="10" width="111" height="39" rx="12" fill="#e8dcb2" stroke="#554938" stroke-width="3"/><path d="M5 33h109v11H5z" fill="#668a72"/><path d="M15 17h20v15H15zm25 0h22v15H40zm27 0h22v15H67zm27 0h12l4 14H94z" fill="#637b82"/><circle cx="27" cy="49" r="9" fill="#433b3b"/><circle cx="92" cy="49" r="9" fill="#433b3b"/><circle cx="27" cy="49" r="3" fill="#bdaf95"/><circle cx="92" cy="49" r="3" fill="#bdaf95"/><rect x="110" y="36" width="5" height="5" rx="2" fill="#ffe097"/></svg></div><strong id="journey-text">町内バスで移動中…</strong></div></div>
+</div>
+<section id="phone-pad" class="phone-pad" aria-label="スマホの操作キー" hidden>
+  <div class="phone-pad__rail"><span>操作</span><button type="button" id="phone-shortcuts" aria-controls="map-shortcuts" aria-expanded="false">場所を選ぶ</button></div>
+  <div class="phone-pad__keys">
+    <div class="phone-dpad" role="group" aria-label="スマホの方向キー">
+      <button data-dir="up" type="button" aria-label="上へ移動">▲</button>
+      <button data-dir="left" type="button" aria-label="左へ移動">◀</button>
+      <span aria-hidden="true">✦</span>
+      <button data-dir="right" type="button" aria-label="右へ移動">▶</button>
+      <button data-dir="down" type="button" aria-label="下へ移動">▼</button>
+    </div>
+    <div class="phone-actions">
+      <button id="phone-use" type="button" disabled><span aria-hidden="true">A</span><strong>しらべる</strong></button>
+      <button class="phone-hop" type="button" data-gesture="skip"><span aria-hidden="true">B</span><strong>ぴょん</strong></button>
+    </div>
+  </div>
+</section>
+<div id="bus-strip" class="bus-strip" aria-live="polite" hidden></div><div class="bar"><span class="pos"><span class="gem"></span><strong id="current">入口</strong></span><span id="spot-note">土の縁に沿って、湯屋を歩く。</span><button id="overview-toggle" type="button" aria-pressed="false" aria-controls="view" hidden>全体表示</button><button id="ambient-toggle" type="button" aria-pressed="true" aria-label="背景の動き" disabled>背景の動き：オン</button></div>
+<details id="hero-actions" class="hero-actions"><summary>主人公のしぐさ</summary>
+  <div class="gesture-strip" aria-label="主人公のしぐさ">
+    <button type="button" data-gesture="wave">手を振る</button>
+    <button type="button" data-gesture="bow">おじぎ</button>
+    <button type="button" data-gesture="stretch">背伸び</button>
+    <button type="button" data-gesture="dab">タオルで拭く</button>
+    <button type="button" data-gesture="skip">ぴょん</button>
+  </div>
+</details>
+</section>
+<section id="lost-story" class="lost-story" aria-labelledby="lost-title">
+<small id="lost-count">短編・忘れもの</small><h2 id="lost-title">青い片手袋</h2>
+<p id="lost-goal" aria-live="polite"></p><details id="lost-guide"><summary>行き方のヒント</summary><p id="lost-hint"></p></details>
+<button id="lost-restart" type="button" hidden>短編をもう一度</button></section>
+<section id="scale-check" aria-label="服屋の縮尺チェック" hidden><header><h2>服屋の縮尺チェック</h2><p>同じ場所・同じキャラのまま、家具や設備を一つずつ元の背景と比べられます。</p></header><div data-scale-steps></div></section>
+<details id="errand-book" class="errand-book"><summary>町のおつかい手帳</summary></details>
+<details id="fieldnotes"><summary>こね土の写真帖</summary></details>
+<details id="townfolk-parts"><summary>住人パーツ見本</summary><div class="townfolk-workbench"><p data-parts-status>顔・髪・服を自由に組み合わせてみよう。性別はプロフィール用で、見た目の選択を制限しません。</p><canvas width="160" height="220" aria-label="組み合わせた住人の試着見本"></canvas><div data-parts-panel></div></div></details>
+<details id="people"><summary>町の人一覧</summary></details>
+<div id="control-presets"></div>
+<section class="control-sheet" aria-label="移動と見どころ">
+<div class="details"><p class="instruction"><strong>床をタップ、十字ボタン・矢印キーで移動。</strong></p><div id="spots" aria-label="見どころへ移動"></div><button id="photo-capture" class="door-cta" type="button" hidden></button><button class="door-cta" id="neighborhood-event" type="button" hidden></button><button id="inspect-action" type="button" hidden>しらべる</button><button id="errand-prop" type="button" hidden></button><button id="float-yuzu" type="button" hidden disabled>柚子をもうひとつ浮かべる</button><button id="interact" class="water" title="湯船の前で湯面をそっと揺らす" disabled>湯面にふれる</button><button id="tap-toggle" type="button" class="water" aria-label="洗い場の水" aria-pressed="true" hidden>蛇口をしめる</button><button id="folk-talk" class="cast-button" type="button" hidden></button><button id="cast-talk" type="button" class="cast-button" hidden>話す</button><button id="prop-toggle" class="water" title="見どころまで近づくと使えます" type="button" hidden disabled>小物にふれる</button><button id="facility-use" class="door-cta" type="button" hidden>小物を見る</button><button id="road-use" class="door-cta" type="button" hidden>小物を見る</button><button id="door-use" type="button" class="door-cta" hidden>中へ入る</button><div id="basket-panel" hidden><span id="basket-text" aria-live="polite">かごは空っぽ</span><button id="market-use" type="button" hidden>棚からえらぶ</button></div><p id="action-note" class="sr" role="status"></p></div>
+<div class="pad" aria-label="方向ボタン"><button data-dir="up" aria-label="奥へ">▲</button><button data-dir="left" aria-label="左へ">◀</button><button data-dir="down" aria-label="手前へ">▼</button><button data-dir="right" aria-label="右へ">▶</button></div>
+</section>
+<div id="bath-passage" class="bath-passage" role="group" aria-label="湯屋の廊下" hidden><b>湯屋の廊下</b><div id="passage-links"></div></div>
+<section id="bus-card" class="bus-card" aria-labelledby="bus-title" hidden><header><div><b id="bus-title">湯屋前バス停</b><span>町内循環・架空の時刻表</span></div><button type="button" id="bus-close">閉じる</button></header><table><tbody id="bus-rows"></tbody></table><p>試作では時刻に関係なくバスに乗れます。</p><button type="button" id="bus-board" class="door-cta">こね土中央駅行きのバスに乗る</button></section>
+<section id="station-card" class="bus-card" aria-labelledby="station-title" hidden><header><div><b id="station-title">駅ビルの発車案内</b><span>こね土中央駅・架空の発車案内</span></div><button type="button" id="station-close">閉じる</button></header><table><tbody id="station-rows"></tbody></table><p>帰りの町内バスは駅前口から。</p></section>
+<span id="folk-anchor" hidden></span><section id="folk-chat" aria-label="町の住人との会話" hidden><div><strong id="folk-name"></strong><p id="folk-line" role="status"></p></div><button id="folk-gesture" class="gesture-replay" type="button">しぐさを見る</button><button id="folk-close" type="button">閉じる</button></section>
+<span id="cast-anchor" hidden></span><div id="cast-chat" class="cast-chat" hidden><img id="cast-portrait" alt="" width="48" height="62"><p><strong id="cast-name"></strong><span id="cast-line" aria-live="polite"></span></p><div class="cast-tools"><button type="button" id="lost-tell" hidden></button><div id="lost-answer" hidden><span>親指を繕った糸は何色？</span><button type="button" data-mitten-answer="yellow">黄色</button><button type="button" data-mitten-answer="white">白</button></div><button type="button" id="cast-quest" hidden></button><button id="cast-gesture" class="gesture-replay" type="button">しぐさを見る</button><button type="button" id="portrait-swap" aria-label="会話の立ち絵" aria-pressed="true" hidden>元の絵</button><button type="button" id="cast-close" aria-label="会話を閉じる">閉じる</button></div><span id="cast-cue" role="status" hidden></span></div>
+<footer><span>こね土町から駅前モールまで22マップ ／ スマホとPCで散策</span><a id="map-download" href="./map.json" download>マップデータ ↓</a></footer>
+</main></body></html>

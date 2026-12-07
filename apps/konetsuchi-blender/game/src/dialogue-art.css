@@ -1,0 +1,12 @@
+/* NPC walking sprites remain unchanged; only the open dialogue gets new art. */
+#cast-chat.has-dialogue-portrait:not([hidden]){display:grid;grid-template-columns:clamp(82px,25%,145px) minmax(0,1fr);align-items:start;column-gap:.75rem;row-gap:.55rem;padding:9px 10px}
+#cast-chat.has-dialogue-portrait #cast-portrait{width:100%;height:auto;aspect-ratio:1;object-fit:cover;grid-column:1;grid-row:1 / span 2;border:1px solid #b99170;background:#d6b08a}
+#cast-chat.has-dialogue-portrait>p{grid-column:2;font-size:1rem;line-height:1.55;padding-top:2px}
+#cast-chat.has-dialogue-portrait #cast-name{font-size:.87rem;line-height:1.3;margin-bottom:.2rem}
+#cast-chat.has-dialogue-portrait .cast-tools{grid-column:2;min-width:0}
+.cast-tools{display:flex;gap:.33rem;align-items:center;flex-wrap:wrap}
+.cast-tools button{white-space:normal;line-height:1.35}
+#cast-chat.has-dialogue-portrait #lost-answer,#cast-chat.has-dialogue-portrait #cast-cue{grid-column:2}
+#portrait-swap[hidden],.cast-tools [hidden]{display:none!important}
+[data-phone-mode=on] #cast-chat.has-dialogue-portrait:not([hidden]){grid-template-columns:clamp(78px,26vw,108px) minmax(0,1fr);column-gap:.57rem}
+@media(max-width:350px){#cast-chat.has-dialogue-portrait>p{font-size:.89rem}#cast-chat.has-dialogue-portrait .cast-tools{grid-column:1 / -1}}

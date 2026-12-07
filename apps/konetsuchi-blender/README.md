@@ -1,0 +1,71 @@
+# konetsuchi-blender — こね土の湯を Blender の粘土ジオラマで作る試作
+
+生成画像の一枚絵の代わりに、Blender のスクリプトで粘土風の部屋と小物を組み、ゲーム用の画像・マップJSON・座標を同時に書き出す試作です。
+
+```
+apps/konetsuchi-blender/
+  build.sh              全シーンを作り直す（./build.sh hallway で1つだけ）
+  blender/clay.py       粘土マテリアル・角丸ボックス・のれん・行灯・瓦・手すり・文字・書き出しの共通部品と色見本
+  blender/entry.py      玄関・番台
+  blender/hallway.py    縁側廊下（露天／男湯／女湯／休憩／中庭）
+  blender/props.py      小物（檜の腰掛け・籐かご・鉢植え・自販機・ござ）。参考シートから作成
+  blender/props_sheet.py 小物を1点ずつ透過 webp に書き出す → game/public/art/props/*.webp
+  blender/hero.py       主人公の試作（不採用。元の visitor.webp を使用中）
+  blender/apply_meta.py ドアの判定枠・アンカー座標を game/src/blender-art.js に生成
+  blender/source-maps/  元の絵のマップ（タイトル・調べる場所・カメラ合わせの基準）
+  game/                 onsen_stories_demo のコピー（Blender 製の部屋だけ差し替え）
+  reference/            作画資料 zip（展開先は .gitignore）
+  out/                  透過レンダ、meta/*.json、hero-atlas.png（確認用）
+```
+
+## 作り直す
+
+```sh
+cd apps/konetsuchi-blender
+./build.sh                       # entry, hallway をレンダ → game/ に反映（約30秒）
+/Applications/Blender.app/Contents/MacOS/Blender --background --python blender/props_sheet.py   # 小物 webp
+# 1シーンだけ確認用に半分の解像度で:
+/Applications/Blender.app/Contents/MacOS/Blender --background --python blender/hallway.py -- --preview
+```
+
+## ゲームで見る
+
+```sh
+cd apps/konetsuchi-blender/game
+npm ci
+export PATH=/opt/homebrew/opt/node@24/bin:$PATH
+npx vite --host 127.0.0.1 --port 5173
+```
+
+- 番台: http://127.0.0.1:5173/?room=entry
+- 縁側廊下: http://127.0.0.1:5173/?room=hallway
+- スマホ縦は末尾に `&mode=phone`
+
+## 仕組み
+
+- カメラは元の絵の `projection` に合わせて自動で解く（`clay.fit_camera`）。元の調べる位置・出入口のマスがそのまま使える。
+- 光：レンダ後に `clay.light_pass` で灯りのにじみ・暖色の色調・周辺減光を足す（クレイ×光のハイブリッド）。
+- 1列＝Blender の1単位。行の奥行きは部屋ごとに変えられる（縁側は1行＝1.3単位。元の絵も横長のマス）。
+- `projection` は床の四隅をカメラで投影した値。ゲームの射影変換と同じ形なので手で測らない。
+- `blocked` は家具の足元から。手前の低い壁は「すねまで隠れるマス」を自動で通行止め。
+- のれんの判定枠（`bath-collision.js`）、タップ範囲（spot の `hit`）、絵はがき棚・呼び鈴の画面座標もシーンから出力。
+
+## game/ で元から変えたところ
+
+- `public/art/{entry,hallway}.webp`、`public/art/props/*.webp`、`public/maps/{entry,hallway}.json`（Blender 出力）
+- `src/blender-art.js`（生成物）
+- `src/bath-collision.js`：Blender の部屋は生成した判定枠を使う
+- `src/furniture-scale.js`：entry・hallway の縮尺確認 overlay（元の絵の切り抜き）を外し、呼び鈴座標を生成物から読む
+
+`npm test` は 246 件中 3 件が失敗します。どれも元の手描きの絵の座標や overlay を確かめるテストで、絵を差し替えたため（想定どおり）。
+
+## 未対応
+
+- 男湯・女湯ののれんの先はまだ既存の部屋のまま（男湯→脱衣所、女湯→大浴場）。男女それぞれの 脱衣所→浴場 は次の作業。
+- 主人公は元の生成スプライトのまま（Blender 版は不採用）。
+
+## このフォルダについて
+
+- 作業の保管・ロールバック用。`app.json` は**わざと置いていません**。置くとハブと Pages のビルド対象になり、`npm test` の想定内の失敗3件でサイト全体のデプロイが止まるため。
+- 公開したくなったら、失敗する3件のテストを Blender 版の絵に合わせて直してから `app.json` を追加する。
+- `out/`（レンダの途中生成物）と `game/node_modules` はコミットしない。`./build.sh` でいつでも作り直せる。

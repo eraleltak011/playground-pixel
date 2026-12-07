@@ -1,0 +1,5 @@
+#examine-marker{position:absolute;z-index:2;display:grid;place-items:center;width:44px;height:44px;padding:0;min-height:44px;transform:translate(-50%,-50%);background:none;border:none;border-radius:50%;touch-action:manipulation}
+#examine-marker[hidden]{display:none}
+#examine-marker span{position:relative;display:grid;place-items:center;width:31px;height:31px;border-radius:50%;border:2px solid #fde7bb;background:#f4b961;color:#342014;font:900 1.13rem/1 system-ui,sans-serif;box-shadow:0 2px 1px #5d3029,0 3px 12px #24171294;pointer-events:none}
+#examine-marker span::after{position:absolute;content:"";bottom:-5px;left:10px;width:7px;height:7px;background:#f4b961;border:solid #fde7bb;border-width:0 2px 2px 0;transform:rotate(45deg);border-radius:0 0 2px 0}
+#examine-marker:hover span,#examine-marker:focus-visible span{background:#ffd18e}

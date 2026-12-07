@@ -1,0 +1,5 @@
+.lost-story{margin:.65rem 0;padding:.65rem .85rem;background:#333c39;border:1px solid #8c9c83;border-radius:12px;color:#fff2da;font-size:.89rem}
+.lost-story h2{font-size:1.06rem;margin:.04rem 0 .2rem}.lost-story p{margin:.2rem 0;color:#f3e7cd}.lost-story small{color:#cbd8a6;font-weight:700}.lost-story summary{cursor:pointer;color:#f6d29c;font-size:.85rem;margin-top:.3rem}.lost-story[hidden],#lost-tell[hidden],#lost-answer[hidden]{display:none}
+#lost-tell,#lost-answer button{font-size:.84rem;min-height:44px;white-space:normal;background:#56684c;border-color:#aaba86}
+#lost-answer:not([hidden]){display:flex;gap:.35rem;flex-wrap:wrap;flex-basis:100%;width:100%}#lost-answer span{flex-basis:100%;font-size:.86rem}
+[data-phone-mode=on] .lost-story{order:-8;margin:.35rem 0 .25rem}[data-phone-mode=on] .scene-toolbar{order:-7}

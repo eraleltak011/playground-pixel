@@ -1,0 +1,6 @@
+#stage #inspect-bubble{position:absolute;z-index:2;inset:auto 8px 9px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.25rem .65rem;max-width:min(36rem,calc(100% - 16px));max-height:51%;overflow:auto;overscroll-behavior:contain;margin:0 auto;padding:.6rem .7rem;border:1px solid #f0c49c92;border-radius:10px;background:rgba(42,28,26,.79);box-shadow:0 5px 16px #170e0d60;backdrop-filter:blur(2px);color:#fff4e5}
+#stage #inspect-bubble[hidden]{display:none}
+.inspect-bubble__title{grid-column:1;align-self:end;color:#ffd8ad;font-size:.83rem;overflow-wrap:anywhere}
+.inspect-bubble__message{grid-column:1;margin:0;line-height:1.53;font-size:.94rem;overflow-wrap:anywhere;white-space:pre-wrap}
+#stage #inspect-bubble .inspect-bubble__close{grid-column:2;grid-row:1 / span 2;min-height:44px;min-width:44px;padding:.32rem .5rem;align-self:center;font-size:.79rem;white-space:nowrap}
+@media(max-width:350px){#stage #inspect-bubble{inset:auto 6px 7px;padding:.55rem .6rem;gap:.2rem .43rem}.inspect-bubble__message{font-size:.86rem}}
