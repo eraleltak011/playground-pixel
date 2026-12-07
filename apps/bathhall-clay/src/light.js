@@ -6,6 +6,8 @@ const ROOM_LIGHT={
  lounge:{window:[.225,.129,.745,.407],lights:[[.109,.361,.063],[.886,.364,.068],[.744,.365,.075]],reflections:[[.332,.628,.27],[.812,.630,.28]]},
  sauna:{lights:[[.076,.382,.104],[.924,.38,.104],[.164,.575,.092],[.482,.505,.10]],reflections:[[.318,.583,.28],[.713,.644,.26]]},
  shop:{window:[.263,.213,.755,.397],lights:[[.206,.196,.079],[.893,.251,.093],[.945,.383,.087],[.827,.408,.082]],reflections:[[.391,.594,.25],[.81,.609,.23]]},
+ town:{lights:[[.17,.28,.058],[.39,.28,.055],[.112,.394,.077],[.744,.36,.113]],reflections:[[.14,.58,.14],[.718,.585,.19]]},
+ market:{lights:[[.18,.30,.10],[.53,.375,.10],[.84,.34,.12]],reflections:[[.255,.61,.24],[.75,.58,.245]]},
  entry:{lights:[[.243,.236,.065],[.767,.235,.067],[.49,.401,.10]],reflections:[[.47,.66,.26],[.76,.54,.16]]},
  courtyard:{lights:[[.051,.317,.07],[.446,.306,.035],[.573,.36,.034],[.945,.317,.065]],reflections:[[.25,.58,.17],[.62,.51,.14],[.89,.54,.20]]},
  outdoor:{lights:[[.057,.338,.066],[.359,.329,.034],[.655,.347,.034],[.913,.343,.052],[.960,.393,.054]],reflections:[[.187,.477,.148],[.320,.529,.135],[.680,.632,.236],[.881,.601,.19]]}
@@ -13,7 +15,7 @@ const ROOM_LIGHT={
 const mix=(a,b,p)=>a+(b-a)*p;
 const clamp=(n,min=0,max=1)=>Math.max(min,Math.min(max,n));
 const ease=(a,b,n)=>{const t=clamp((n-a)/(b-a));return t*t*(3-2*t);};
-function skyFromTop(data,w,h){
+function skyFromTop(data,w,h,blue=false){
  const size=w*h,seen=new Uint8Array(size),q=new Int32Array(size);
  let tail=0;
  // Only choose sky-coloured pixels connected to the top of the plate;
@@ -22,7 +24,7 @@ function skyFromTop(data,w,h){
   const y=(i/w)|0;
   if(y>h*.32)return false;
   const p=i*4,r=data[p],g=data[p+1],b=data[p+2];
-  return r>87&&r-g>13&&b-g>-32&&(r>132||b>98);
+  return (blue&&b>130&&b-r>10&&g>104&&b>=g-3&&g-r<80)||(r>87&&r-g>13&&b-g>-32&&(r>132||b>98));
  };
  for(let x=0;x<w;x++)if(valid(x)){q[tail++]=x;seen[x]=1;}
  for(let head=0;head<tail;head++){
@@ -40,8 +42,8 @@ function colorPoolDistance(x,y,items){let strength=0;for(const [u,v,r] of items)
 export function prepareLightPlate(image,slug,mode,W,H){
  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});
  g.drawImage(image,0,0,W,H);
- const img=g.getImageData(0,0,W,H),d=img.data,night=mode==='night',outside=slug==='outdoor'||slug==='courtyard';
- const notes=ROOM_LIGHT[slug]??ROOM_LIGHT.bath,sky=outside?skyFromTop(d,W,H):null;
+ const img=g.getImageData(0,0,W,H),d=img.data,night=mode==='night',outside=slug==='outdoor'||slug==='courtyard'||slug==='town';
+ const notes=ROOM_LIGHT[slug]??ROOM_LIGHT.bath,sky=outside?skyFromTop(d,W,H,slug==='town'):null;
  const [wl,wt,wr,wb]=notes.window??[0,0,0,0],moon=[.729,.082];
  for(let yy=0,p=0;yy<H;yy++){
   const y=yy/H,skyy=clamp(y/.30),edge=clamp((y-.49)*2);

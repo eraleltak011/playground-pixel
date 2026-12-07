@@ -1,23 +1,24 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#502f26"><title>こね土の湯｜PLAYGROUND PIXEL</title><link rel="stylesheet" href="./style.css"><script type="module" src="./src/main.js"></script></head>
 <body><main>
-<header><p class="kicker"><span>PLAYGROUND PIXEL</span><span class="chip">A ／ CLAY BATHHOUSE</span></p><h1>こね土の湯<span>。</span></h1><p>粘土の湯客と歩く、手のひらサイズの湯屋。靴を脱いだら、湯めぐり。湯上がりは風鈴の庭へ。</p></header>
+<header><p class="kicker"><span>PLAYGROUND PIXEL</span><span class="chip">A ／ CLAY BATHHOUSE</span></p><h1>こね土の湯<span>。</span></h1><p>粘土の湯客と歩く、手のひらサイズの湯屋。田んぼの合間の県道へ。バス停とスーパーを過ぎたら、いつもの銭湯。</p></header>
 <div class="scene-toolbar"><nav class="room-switch" aria-label="部屋を選ぶ">
-<button data-room="entry" aria-pressed="false" disabled>玄関・番台</button><button data-room="bath" aria-pressed="true" disabled>大浴場</button><button data-room="changing" aria-pressed="false" disabled>脱衣所</button><button data-room="lounge" aria-pressed="false" disabled>休憩所</button><button data-room="outdoor" aria-pressed="false" disabled>露天風呂</button><button data-room="sauna" aria-pressed="false" disabled>サウナ</button><button data-room="shop" aria-pressed="false" disabled>売店</button>
+<button data-room="town" aria-pressed="true" disabled>県道沿い</button><button data-room="market" aria-pressed="false" disabled>スーパー</button><button data-room="entry" aria-pressed="false" disabled>玄関・番台</button><button data-room="bath" aria-pressed="false" disabled>大浴場</button><button data-room="changing" aria-pressed="false" disabled>脱衣所</button><button data-room="lounge" aria-pressed="false" disabled>休憩所</button><button data-room="outdoor" aria-pressed="false" disabled>露天風呂</button><button data-room="sauna" aria-pressed="false" disabled>サウナ</button><button data-room="shop" aria-pressed="false" disabled>売店</button>
 <button data-room="courtyard" aria-pressed="false" disabled>涼み中庭</button></nav><div class="time-switch" role="group" aria-label="時間帯">
 <button data-time="day" type="button" aria-pressed="true" disabled>昼</button><button data-time="night" type="button" aria-pressed="false" disabled>夜</button>
 </div></div>
 <section class="panel" aria-label="こね土の湯を歩く">
 <div class="stage" id="stage">
-  <canvas id="view" width="1440" height="900" aria-label="粘土の浴室を歩くマップ。床をタップ、または下の方向ボタンで移動します。"></canvas>
+  <canvas id="view" width="1440" height="900" aria-label="こね土の湯と商店街を歩くマップ。床をタップ、または下の方向ボタンで移動します。"></canvas>
   <p id="loading" role="status">湯屋を準備中…</p>
 </div>
 <div class="bar"><span class="pos"><span class="gem"></span><strong id="current">入口</strong></span><span id="spot-note">土の縁に沿って、湯屋を歩く。</span><button id="ambient-toggle" type="button" aria-pressed="true" aria-label="背景の動き" disabled>背景の動き：オン</button></div>
 </section>
 <section class="control-sheet" aria-label="移動と見どころ">
-<div class="details"><p class="instruction"><strong>床をタップ、十字ボタン・矢印キーで移動。</strong></p><div id="spots" aria-label="見どころへ移動"></div><button id="interact" class="water" title="湯船の前で湯面をそっと揺らす" disabled>湯面にふれる</button><button id="tap-toggle" type="button" class="water" aria-label="洗い場の水" aria-pressed="true" hidden>蛇口をしめる</button><button id="cast-talk" type="button" class="cast-button" hidden>話す</button><button id="prop-toggle" class="water" title="見どころまで近づくと使えます" type="button" hidden disabled>小物にふれる</button><div class="gesture-strip" aria-label="湯客のしぐさ"><button type="button" data-gesture="dab">タオルで拭く</button><button type="button" data-gesture="skip">ぴょん</button></div><p id="action-note" class="sr" role="status"></p></div>
+<div class="details"><p class="instruction"><strong>床をタップ、十字ボタン・矢印キーで移動。</strong></p><div id="spots" aria-label="見どころへ移動"></div><button id="interact" class="water" title="湯船の前で湯面をそっと揺らす" disabled>湯面にふれる</button><button id="tap-toggle" type="button" class="water" aria-label="洗い場の水" aria-pressed="true" hidden>蛇口をしめる</button><button id="cast-talk" type="button" class="cast-button" hidden>話す</button><button id="prop-toggle" class="water" title="見どころまで近づくと使えます" type="button" hidden disabled>小物にふれる</button><button id="road-use" class="door-cta" type="button" hidden>小物を見る</button><button id="door-use" type="button" class="door-cta" hidden>中へ入る</button><div id="basket-panel" hidden><span id="basket-text" aria-live="polite">かごは空っぽ</span><button id="market-use" type="button" hidden>棚からえらぶ</button></div><div class="gesture-strip" aria-label="湯客のしぐさ"><button type="button" data-gesture="dab">タオルで拭く</button><button type="button" data-gesture="skip">ぴょん</button></div><p id="action-note" class="sr" role="status"></p></div>
 <div class="pad" aria-label="方向ボタン"><button data-dir="up" aria-label="奥へ">▲</button><button data-dir="left" aria-label="左へ">◀</button><button data-dir="down" aria-label="手前へ">▼</button><button data-dir="right" aria-label="右へ">▶</button></div>
 </section>
+<section id="bus-card" class="bus-card" aria-labelledby="bus-title" hidden><header><div><b id="bus-title">湯屋前バス停</b><span>町内循環・架空の時刻表</span></div><button type="button" id="bus-close">閉じる</button></header><table><tbody id="bus-rows"></tbody></table><p>最終便のあとは、田んぼの向こうまで静か。</p></section>
 <div id="cast-chat" class="cast-chat" hidden><img id="cast-portrait" alt="" width="48" height="62"><p><strong id="cast-name"></strong><span id="cast-line" aria-live="polite"></span></p><button type="button" id="cast-close" aria-label="会話を閉じる">閉じる</button></div>
-<footer><span>8部屋のマップ試作 ／ スマホとPCで散策</span><a id="map-download" href="./map.json" download>マップデータ ↓</a></footer>
+<footer><span>街からつながる10マップ ／ スマホとPCで散策</span><a id="map-download" href="./map.json" download>マップデータ ↓</a></footer>
 </main></body></html>

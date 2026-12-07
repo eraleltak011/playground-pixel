@@ -1,3 +1,5 @@
+import {createRoadside,roadsideAt,roadmapAction,roadsideMoving,busStops,paintVendor,paintRamune,paintBusSign} from './roadside.js';
+import {createMarketState,marketAction,applyMarketAction,marketBasket} from './market.js';
 import {createVisitorMotion,drawVisitorPose} from './visitor-motion.js';
 import {PROPS,createPropState,nearProp,propLabel,activateProp,propsAnimating,paintProps,chimeProp} from './props.js';
 import {cast,withCast,beside,findApproach} from './cast.js';
@@ -14,10 +16,14 @@ const W=1440,H=811;canvas.width=W;canvas.height=H;canvas.style.aspectRatio=W+'/'
 const same=(a,b)=>a?.[0]===b?.[0]&&a?.[1]===b?.[1], lerp=(a,b,q)=>a+(b-a)*q;
 const keys={ArrowUp:'up',ArrowRight:'right',ArrowDown:'down',ArrowLeft:'left',w:'up',d:'right',s:'down',a:'left'};
 const heroMotion=createVisitorMotion(),propState=createPropState(),propButton=$('#prop-toggle');
+const roadState=createRoadside(),roadButton=$('#road-use'),timeTable=$('#bus-card'),busRows=$('#bus-rows');
+const marketState=createMarketState(),basketPanel=$('#basket-panel'),basketText=$('#basket-text'),marketButton=$('#market-use'),doorButton=$('#door-use');
 const gestureButtons=[...document.querySelectorAll('[data-gesture]')];
 let propWasAnimating=false;
 let m,P,room,visitor,cell,face='down',segment=null,queue=[],destination=null,spotTarget=null,walkTick=0,last=0,waterPulses=[];
 const rooms={
+ town:{label:'こね土町・県道沿い',map:'./maps/town.json',art:'./art/town.webp',note:'県道沿いに、古い銭湯と近所のスーパー。'},
+ market:{label:'スーパー',map:'./maps/market.json',art:'./art/market.webp',note:'かごを手に、棚から好きなものをえらぶ。'},
  bath:{label:'大浴場',map:'./map.json',art:'./art/room.webp',note:'青釉の湯船と庭窓のある、最初の大浴場。'},
  changing:{label:'脱衣所',map:'./maps/changing.json',art:'./art/changing.webp',note:'籠と木の棚が並ぶ、湯屋の身支度の部屋。'},
  lounge:{label:'休憩所',map:'./maps/lounge.json',art:'./art/lounge.webp',note:'湯上がりに、畳と飲み物でひと休み。'},
@@ -110,7 +116,7 @@ ambientButton.addEventListener('click',()=>setAmbient(!ambientMotion,true));
 reduce.addEventListener?.('change',e=>{if(motionPreference==null)setAmbient(!e.matches);});
 
 let activeRoom=null,loading=false,requestId=0;
-const requested=slug=>Object.hasOwn(rooms,slug)?slug:'bath';
+const requested=slug=>Object.hasOwn(rooms,slug)?slug:'town';
 function getRoom(slug){
  if(!cache.has(slug)){
   const r=rooms[slug];
@@ -143,7 +149,7 @@ function choose(to,spot=null,speaker=null){
  if(loading||!m)return;
  const path=route(m,pathFrom(),to);
  if(path===null)return;
- closeChat();held.clear();queue=path;destination=to;spotTarget=spot;talkTarget=speaker;
+ closeBus();closeChat();held.clear();queue=path;destination=to;spotTarget=spot;talkTarget=speaker;
  if(!path.length&&!segment){finished();return;}
  document.body.dataset.moving='true';document.body.dataset.destination=to.join(',');
 }
@@ -155,7 +161,7 @@ function start(next){
 }
 function step(dir){
  if(loading||!m)return;
- face=dir;needsPaint=true;talkTarget=null;closeChat();
+ face=dir;needsPaint=true;talkTarget=null;closeChat();closeBus();
  const [dx,dy]=deltas[dir],[x,y]=cell;
  queue=[];spotTarget=null;destination=null;
  const next=[x+dx,y+dy];
@@ -165,6 +171,46 @@ const motionNames={dab:'タオルで頬を拭いた。',cheer:'思わず両手�
 function gesture(id){
  if(!m||loading||!heroMotion.trigger(id))return;
  needsPaint=true;live.textContent=motionNames[id];
+}
+const doorTitles={entry:'銭湯に入る',market:'スーパーに入る',town:'商店街へ出る',changing:'のれんをくぐる'};
+function doorAt(){return !loading&&!segment&&cell&&m?.spots.find(s=>s.room&&same(s.at,cell)&&Object.hasOwn(rooms,s.room));}
+function goDoor(){
+ const spot=doorAt();if(!spot)return;
+ const arrive=spot.room==='town'?activeRoom==='market'?'market-door':'bath-door':null;
+ switchRoom(spot.room,{arrive,fresh:true});
+}
+function marketAt(){return !loading&&!segment&&m?marketAction(m,cell,marketState):null;}
+function useMarket(){
+ const result=applyMarketAction(marketState,marketAt());
+ if(!result.changed)return;
+ note.textContent=result.message;live.textContent=result.message;needsPaint=true;
+ if(marketState.wrapped)heroMotion.trigger('cheer');
+ refreshExtras();
+}
+function roadAt(){return !loading&&!segment&&roadsideAt(m,cell);}
+function closeBus(){timeTable.hidden=true;roadState.timetable=false;}
+function useRoad(){
+ const p=roadAt(),text=roadmapAction(roadState,p,performance.now());
+ if(!text)return;
+ live.textContent=text;note.textContent=text;needsPaint=true;
+ if(p.id==='bus-stop'){
+  busRows.replaceChildren(...busStops.map(([route,...times])=>{
+   const tr=document.createElement('tr'),th=document.createElement('th'),td=document.createElement('td');
+   th.scope='row';th.textContent=route;td.textContent=times.join('　');tr.append(th,td);return tr;
+  }));
+  timeTable.hidden=false;$('#bus-close').focus({preventScroll:true});
+ }else{heroMotion.trigger('cheer');document.body.dataset.road='vending';}
+}
+function refreshExtras(){
+ const visible=activeRoom==='market',p=marketAt(),d=doorAt(),k=marketBasket(marketState),road=roadAt();
+ roadButton.hidden=!road;if(road&&roadButton.textContent!==road.label)roadButton.textContent=road.label;
+ basketPanel.hidden=!(visible||(k.wrapped&&['town','entry'].includes(activeRoom)));marketButton.hidden=!p;marketButton.disabled=!p||p.disabled;
+ if(basketText.textContent!==k.label)basketText.textContent=k.label;
+ if(p&&marketButton.textContent!==p.label)marketButton.textContent=p.label;
+ if(basketPanel.dataset.count!==String(k.count))basketPanel.dataset.count=String(k.count);
+ basketPanel.dataset.wrapped=String(k.wrapped);
+ doorButton.hidden=!d;
+ if(d&&doorButton.textContent!==doorTitles[d.room])doorButton.textContent=doorTitles[d.room]??rooms[d.room].label+'へ';
 }
 function propAt(){return !loading&&!segment&&nearProp(activeRoom,cell,m);}
 function useProp(){
@@ -203,11 +249,14 @@ function bind(){
  for(const b of timeButtons)b.addEventListener('click',()=>setTone(b.dataset.time));
  action.addEventListener('click',touchWater);
  propButton.addEventListener('click',useProp);
+ doorButton.addEventListener('click',goDoor);marketButton.addEventListener('click',useMarket);roadButton.addEventListener('click',useRoad);
+ $('#bus-close').addEventListener('click',()=>{closeBus();if(!roadButton.hidden)roadButton.focus({preventScroll:true});});
  for(const b of gestureButtons)b.addEventListener('click',()=>gesture(b.dataset.gesture));
  window.addEventListener('keydown',e=>{
   if(loading||!m||e.altKey||e.ctrlKey||e.metaKey||e.target instanceof HTMLButtonElement&&e.key===' ')return;
   const k=e.key,dir=keys[k]??keys[k.toLowerCase()];
-  if(k.toLowerCase()==='e'&&!e.repeat){if(propAt())useProp();else touchWater();return;}
+  if(k==='Escape'&&!timeTable.hidden){closeBus();return;}
+  if(k.toLowerCase()==='e'&&!e.repeat){if(doorAt())goDoor();else if(roadAt())useRoad();else if(marketAt())useMarket();else if(propAt())useProp();else touchWater();return;}
   if(!dir)return;e.preventDefault();
   if(!held.has(e.code)){held.set(e.code,dir);if(!segment)step(dir);}
  });
@@ -231,6 +280,8 @@ function bind(){
    const [ax,ay]=xy(actor.at),[aw,ah]=npcSize(actor);
    if(Math.abs(px-ax)<aw*.43&&py>ay-ah*.89&&py<ay+4){talkTo();return;}
   }
+  const gate=m.spots.find(s=>s.room&&s.hit&&px/W>=s.hit[0]&&py/H>=s.hit[1]&&px/W<=s.hit[2]&&py/H<=s.hit[3]);
+  if(gate){if(doorAt()===gate)goDoor();else choose(gate.at,gate);return;}
   const [u,v]=P.floor(px/W,py/H);
   if(u<-.025||u>1.025||v<-.03||v>1.04)return;
   const to=nearWalkable(m,pathFrom(),u*m.cols,v*m.rows);
@@ -287,6 +338,15 @@ function person(px,py,depth,ms){
  const pose=heroMotion.pose();
  if(document.body.dataset.gesture!==pose.state)document.body.dataset.gesture=pose.state;
  drawVisitorPose(g,visitor,pose,{x:px,y:py,size,face,night:tone==='night'});
+ if(marketState.wrapped&&['market','town','entry'].includes(activeRoom))paintBag(px,py,size);
+ else if(roadState.cider&&activeRoom==='town')paintRamune(g,px,py,size,face);
+}
+function paintBag(x,y,size){
+ const m=size/150, side=face==='left'?-1:1;
+ g.save();g.translate(x+side*size*.28,y-size*.22);g.scale(m,m);
+ g.strokeStyle='#9b6541';g.lineWidth=2;g.beginPath();g.moveTo(-4,0);g.quadraticCurveTo(-5,-12,2,-9);g.quadraticCurveTo(6,-7,5,0);g.stroke();
+ const c=g.createLinearGradient(-8,0,8,14);c.addColorStop(0,'#f4d2a0');c.addColorStop(1,'#af7347');
+ g.fillStyle=c;g.strokeStyle='#825538';g.beginPath();g.moveTo(-8,-1);g.lineTo(8,0);g.lineTo(7,15);g.lineTo(-6,16);g.closePath();g.fill();g.stroke();g.restore();
 }
 function foreground(y){
  if(activeRoom!=='bath'){
@@ -333,6 +393,7 @@ function render(ms){
   paintAmbient(g,ambientLayer,W,H,t,tone==='night');
  }
  paintProps(g,propState,activeRoom,W,H,ms,{night:tone==='night',reduced:reduce.matches,plate:room});
+ if(activeRoom==='town'){paintBusSign(g,tone==='night');paintVendor(g,roadState,m.spots.find(s=>s.id==='vending')?.fixture,ms,{reduced:reduce.matches});}
  waterFX(ms);
  paintFlow(g,activeRoom,m,W,H,ambientClock/1000,tapOn);
  let [x,y]=xy(cell),z=cell[1]/(m.rows-1);
@@ -369,20 +430,20 @@ function frame(ms){
   else if(document.body.dataset.moving==='true')finished();
  }
  heroMotion.update(dt,{moving:Boolean(segment),reduced:reduce.matches,active:ambientMotion});
- refreshProps();action.disabled=!waterAt();tapButton.hidden=!nearTap();
+ refreshProps();refreshExtras();action.disabled=!waterAt();tapButton.hidden=!nearTap();
  if(actor&&actorImage)talkButton.disabled=loading;
- const propMoving=propsAnimating(propState,activeRoom,ms);
+ const propMoving=propsAnimating(propState,activeRoom,ms)||(activeRoom==='town'&&roadsideMoving(roadState,ms));
  if(needsPaint||didMove||segment||waterPulses.length||heroMotion.animating||propMoving||propWasAnimating||(ambientMotion&&ms-lastDraw>=32)){
    render(ms);lastDraw=ms;needsPaint=false;
  }
  propWasAnimating=propMoving;requestAnimationFrame(frame);
 }
-async function switchRoom(input){
+async function switchRoom(input,{arrive=null,fresh=false}={}){
  const slug=requested(input),wanted=rooms[slug];
  if(slug===activeRoom&&!loading)return;
  const ticket=++requestId;
  if(activeRoom&&!loading)positions.set(activeRoom,[...cell]);
- loading=true;closeChat();held.clear();queue=[];segment=null;destination=null;spotTarget=null;talkTarget=null;
+ loading=true;closeBus();closeChat();held.clear();queue=[];segment=null;destination=null;spotTarget=null;talkTarget=null;
  const loader=$('#loading');loader.hidden=false;loader.textContent=wanted.label+'を準備中…';
  document.body.dataset.ready='loading';
  try{
@@ -394,7 +455,8 @@ async function switchRoom(input){
   talkButton.hidden=!actor;talkButton.disabled=false;
   if(actor){talkButton.textContent=actor.name+'と話す';document.body.dataset.npc=actor.id;}else delete document.body.dataset.npc;
   chooseLayers();
-  cell=positions.has(slug)&&walkable(m,...positions.get(slug))?positions.get(slug):m.spawn;
+  const arrival=m.spots.find(s=>s.id===arrive)?.at;
+  cell=arrival&&walkable(m,...arrival)?arrival:!fresh&&positions.has(slug)&&walkable(m,...positions.get(slug))?positions.get(slug):m.spawn;
   face='down';waterPulses=[];walkTick=0;heroMotion.reset();propWasAnimating=false;delete document.body.dataset.prop;
   mountSpots();
   const landmark=m.spots.find(s=>same(s.at,cell));
@@ -405,9 +467,9 @@ async function switchRoom(input){
   document.body.dataset.cell=cell.join(',');
   document.body.dataset.moving='false';delete document.body.dataset.destination;delete document.body.dataset.touched;
   document.body.dataset.ready='true';
-  const u=new URL(location.href);if(slug==='bath')u.searchParams.delete('room');else u.searchParams.set('room',slug);
+  const u=new URL(location.href);if(slug==='town')u.searchParams.delete('room');else u.searchParams.set('room',slug);
   history.replaceState(null,'',u);
-  loader.hidden=true;loading=false;refreshProps();
+  loader.hidden=true;loading=false;refreshProps();refreshExtras();
   render(performance.now());
  }catch(e){
   if(ticket!==requestId)return;
