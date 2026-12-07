@@ -103,7 +103,7 @@ for side, xi, sgn, gap in (('l', 0.0, 1, LEFT_OPEN), ('r', COLS, -1, RIGHT_OPEN)
 # glowing lattice transoms above each doorway
 for did, x0, x1, *_ in DOORS:
     z0, z1 = DOOR_H + 0.35, WALL_H - 0.35
-    rbox(f'{did}_transom_glow', x0 + 0.1, BY0 - 0.06, z0, x1 - 0.1, BY0 - 0.02, z1, M['lamp'], r=0.02)
+    rbox(f'{did}_transom_glow', x0 + 0.1, BY0 - 0.06, z0, x1 - 0.1, BY0 - 0.02, z1, M['paper_glow'], r=0.02)
     n = int((x1 - x0) / 0.24)
     for i in range(1, n):
         x = x0 + i * (x1 - x0) / n
@@ -163,8 +163,16 @@ def interior(kind, prefix, x0, x1):
             cyl(f'{prefix}_stool_top_{i}', x, BY1 + 1.0, 0.6, 0.72, 0.3, M['wood_light'])
 
 
+# behind each noren: a real door, not a shallow box ending in a wall
 for did, x0, x1, _, _, kind in DOORS:
-    interior(kind, did, x0, x1)
+    rbox(f'{did}_sill', x0, BY0 - 0.02, 0, x1, BY1 + 0.02, 0.1, M['wood_dark'], r=0.03)
+    if kind == 'rock':        # 露天: door slid open, the outdoor bath and bamboo beyond
+        interior('rock', did, x0, x1)
+        clay.lattice_door(f'{did}_door', x0, x1, BY0 + 0.05, DOOR_H, M['wood'], M['paper_glow'], open_frac=0.9, bars=5)
+    elif kind == 'lounge':    # 休憩: glowing shoji
+        clay.lattice_door(f'{did}_door', x0, x1, BY0 + 0.05, DOOR_H, M['wood_light'], M['paper_glow'], bars=4)
+    else:                     # 男湯 / 女湯: closed koshi-do, warm light through the paper
+        clay.lattice_door(f'{did}_door', x0, x1, BY0 + 0.05, DOOR_H, M['wood'], M['paper_glow'], bars=7)
 
 # garden beyond the open end of the hall
 gx0, gx1 = GARDEN[1], GARDEN[2] + 0.3
@@ -245,12 +253,10 @@ rbox('front_step', FRONT_OPEN[0] + 0.1, -0.55, -0.1, FRONT_OPEN[1] - 0.1, 0.0, 0
 clay.sun('key', (math.radians(52), math.radians(-14), math.radians(-30)), 4.2, angle=8)
 clay.area_light('fill', (10, 0, 9), (math.radians(25), 0, 0), 16, 320, color=(1, 0.86, 0.72))
 clay.area_light('rim', (10, D + 1, 7), (math.radians(-35), 0, 0), 12, 250, color=(1, 0.8, 0.6))
-cam = clay.camera_look(scene, (10.0, -23.0, 10.6), (10.0, 5.3, 1.9), lens=44.5)
-# match the painted hallway's floor projection so the original spots and portals stay valid
-fit, fit_err = clay.fit_camera(scene, cam, [(0, D, 0), (COLS, D, 0), (COLS, 0, 0), (0, 0, 0)],
-                               clay.source_map('hallway')['projection'],
-                               dict(cx=10.0, cy=-23.0, cz=10.6, tx=10.0, ty=5.3, tz=1.9, lens=44.5))
-print('CAMERA FIT', {k: round(v, 3) for k, v in fit.items()}, 'err', fit_err)
+# level architectural camera: posts stay vertical, nothing leans
+cam = clay.camera_level(scene, [(0, D, 0), (COLS, D, 0), (COLS, 0, 0), (0, 0, 0)],
+                        [[0.115, 0.55], [0.885, 0.55], [0.955, 0.855], [0.045, 0.855]],
+                        dict(cx=COLS / 2, cy=-40.0, cz=18.0, lens=80, shift=-0.3))
 
 # ---------------------------------------------------------------- map JSON
 proj = [clay.to_screen(scene, cam, p) for p in ((0, D, 0), (COLS, D, 0), (COLS, 0, 0), (0, 0, 0))]

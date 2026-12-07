@@ -589,6 +589,7 @@ def palette():
     M['plank_b'] = wood('plank_b', '#c47a40', '#9c5428', rough=(0.16, 0.34), coat=0.6)
     # amber paper glow: saturated, not white
     M['lamp'] = clay('lamp_glow', hexrgb('#ffc477'), emit=hexrgb('#ff9b3d'), emit_strength=3.2, sss=0.5)
+    M['paper_glow'] = clay('paper_glow', hexrgb('#f6d49a'), emit=hexrgb('#ffa94d'), emit_strength=1.3, sss=0.5)
     M['garden_glow'] = clay('garden_glow', hexrgb('#ffe1a8'), emit=hexrgb('#ffc56e'), emit_strength=2.0)
     return M
 
@@ -640,3 +641,85 @@ def fit_camera(scene, cam, corners, target, params=None, iters=400):
                 break
     apply(p)
     return p, best
+
+
+def camera_level(scene, corners, target, init, iters=600):
+    """Architectural camera: level (no pitch) so verticals stay vertical and nothing leans,
+    framed down onto the floor with lens shift. Solves distance, height, lens and shift so the
+    floor corners land on `target` (normalized, y down). Camera stays centred on init['cx']."""
+    from bpy_extras.object_utils import world_to_camera_view
+    cd = bpy.data.cameras.new('Camera')
+    cd.sensor_fit = 'HORIZONTAL'
+    cam = bpy.data.objects.new('Camera', cd)
+    scene.collection.objects.link(cam)
+    scene.camera = cam
+    cam.rotation_euler = (math.pi / 2, 0, 0)        # looking straight along +y
+    p = dict(cy=init['cy'], cz=init['cz'], lens=init.get('lens', 50.0), shift=init.get('shift', -0.3))
+    step = dict(cy=2.0, cz=1.0, lens=4.0, shift=0.05)
+
+    def apply(q):
+        cam.location = (init['cx'], q['cy'], q['cz'])
+        cd.lens = max(10.0, q['lens'])
+        cd.shift_y = q['shift']
+        bpy.context.view_layer.update()
+
+    def err(q):
+        apply(q)
+        e = 0.0
+        for c, t in zip(corners, target):
+            s = world_to_camera_view(scene, cam, Vector(c))
+            if s.z <= 0:
+                return 1e9
+            e += (s.x - t[0]) ** 2 + ((1 - s.y) - t[1]) ** 2
+        return e
+
+    best = err(p)
+    for _ in range(iters):
+        improved = False
+        for k in p:
+            for sgn in (1, -1):
+                q = dict(p)
+                q[k] += sgn * step[k]
+                e = err(q)
+                if e < best:
+                    p, best, improved = q, e, True
+        if not improved:
+            for k in step:
+                step[k] *= 0.5
+            if max(step.values()) < 1e-5:
+                break
+    apply(p)
+    print('CAMERA LEVEL', {k: round(v, 3) for k, v in p.items()}, 'err', round(best, 6))
+    return cam
+
+
+def lattice_door(prefix, x0, x1, y, h, wood, glow, panels=2, open_frac=0.0, bars=6):
+    """Sliding koshi-do: wooden frame + vertical bars, warm paper glowing behind.
+    open_frac slides the right panel left to leave a gap."""
+    w = (x1 - x0) / panels
+    for i in range(panels):
+        px0 = x0 + i * w
+        if i == panels - 1 and open_frac:
+            px0 -= w * open_frac
+        dy = 0.02 if i % 2 else 0.08          # panels run on two tracks
+        rbox(f'{prefix}_paper_{i}', px0 + 0.06, y + dy + 0.08, 0.12, px0 + w - 0.06, y + dy + 0.1, h - 0.1, glow, r=0.01)
+        for (a, b, c, d) in ((px0, px0 + 0.09, 0, h), (px0 + w - 0.09, px0 + w, 0, h),
+                             (px0, px0 + w, 0, 0.14), (px0, px0 + w, h - 0.12, h),
+                             (px0, px0 + w, h * 0.55 - 0.04, h * 0.55 + 0.04)):
+            rbox(f'{prefix}_frame_{i}_{a:.2f}_{c:.2f}', a, y + dy, c, b, y + dy + 0.07, d, wood, r=0.02)
+        for k in range(1, bars):
+            bx = px0 + k * w / bars
+            rbox(f'{prefix}_bar_{i}_{k}', bx - 0.025, y + dy + 0.01, 0.14, bx + 0.025, y + dy + 0.06, h - 0.12,
+                 wood, r=0.012)
+
+
+def sign(prefix, x, y, z, w, h, body, label, label_mat, size=None, vertical=False):
+    """Wooden board with carved clay lettering (faces -y)."""
+    rbox(f'{prefix}_board', x - w / 2, y - 0.06, z - h / 2, x + w / 2, y, z + h / 2, body, r=0.04)
+    if vertical:
+        n = len(label)
+        step = h / (n + 0.6)
+        for i, ch in enumerate(label):
+            text(f'{prefix}_ch{i}', ch, x, y - 0.08, z + h / 2 - step * (i + 0.8), size or step * 0.8, label_mat)
+    else:
+        text(f'{prefix}_label', label, x, y - 0.08, z, size or min(h * 0.6, w / max(1, len(label)) * 0.9), label_mat)
