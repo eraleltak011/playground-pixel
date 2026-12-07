@@ -1,0 +1,14 @@
+.errand-book{margin:10px 0 0;border:1px solid #af8865;border-radius:12px;background:#4d3a30;color:#ffe9cb}
+.errand-summary{cursor:pointer;padding:10px 12px;min-height:44px;list-style-position:inside}
+.errand-caption{font-size:.91rem}.errand-count{font-size:.74rem;margin-inline-start:9px;color:#e8d1a9}.errand-focus{display:block;padding-inline-start:17px;color:#ecd4b7;font-size:.76rem;margin-top:2px}
+.errand-content{border-top:1px solid #907254;padding:9px 11px 12px}.errand-intro,.errand-hint{margin:0;color:#ead8c0;font-size:.81rem;line-height:1.5}
+.errand-list{display:grid;gap:8px;padding:0;margin:9px 0;list-style:none}.errand-row{padding:8px;border:1px solid #a68668;border-radius:9px;background:#5b4335}
+.errand-heading{display:flex;align-items:baseline;justify-content:space-between;gap:6px;font-size:.87rem}.errand-phase{font-size:.72rem;color:#ecd1aa;white-space:nowrap}.errand-phase[data-state="done"]{color:#d3edb7}.errand-phase[data-state="active"]{color:#f6dc9e}
+.errand-hint{margin:3px 0 0}.errand-jump{margin-top:4px;border-color:#c4a380;background:#533b2c;padding:3px 8px;min-height:36px;font-size:.75rem}
+.errand-stamps{display:flex;flex-wrap:wrap;gap:8px}.errand-stamp{color:#d8c2a7;border:1px dashed #af9076;background:#48392f;padding:4px 9px;min-width:65px;display:grid;justify-items:center;border-radius:9px;font-size:.71rem}.errand-symbol{line-height:0;font-style:normal}.errand-stamp.is-earned{color:#ffdb9d;border:1px solid #e1b377;background:#73563d}
+#cast-chat{flex-wrap:wrap}#cast-cue:not([hidden]){flex:1 0 100%;color:#ffebc9;font-size:.82rem;line-height:1.5;border-top:1px dashed #a58264;padding-top:6px}#cast-quest:not([hidden]),#errand-prop:not([hidden]){background:#e9ca92;border-color:#f0d49f;color:#392b24;min-height:42px;font-weight:700}
+@media(max-width:480px){.errand-jump{min-height:44px}.errand-summary{padding-block:11px}}
+.bath-passage{margin-top:8px;padding:8px 10px;border:1px solid #b0916f;border-radius:10px;background:#5a4436;color:#ffe8c8}
+.bath-passage>b{display:block;font-size:.81rem;margin-bottom:5px}
+#passage-links{display:flex;flex-wrap:wrap;gap:5px}
+#passage-links button{font-size:.76rem;min-height:42px;padding:4px 8px;border-color:#b99570;background:#4f382c}
