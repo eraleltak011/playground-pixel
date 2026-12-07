@@ -2,7 +2,7 @@
 
 Back wall, left to right:
   中庭へのガラスサッシ / 男湯 (格子戸) / 絵はがき棚 / 女湯 (格子戸) / 休憩所 (のれんだけ) / 丸窓
-Side openings: サウナ (left), 売店 (right). Front: a 2-cell opening back to 番台, with a mat.
+Side opening: 売店 (right). The サウナ is reached from inside the bath now. Front: a 2-cell opening back to 番台, with a mat.
 The 露天風呂 is reached from inside the bath, not from this hall.
 
 The 男湯 / 女湯 koshi-do slide open when you go through: besides the background this
@@ -44,8 +44,7 @@ DOORS = [
     ('bath-door', 10.6, 13.4, 'bath', ('vermilion', '女')),
     ('lounge-door', 15.3, 17.9, 'lounge', ('moss_cloth', '休憩')),
 ]
-SLIDING = [d[0] for d in DOORS if d[3] == 'bath']
-LEFT_OPEN = (3 * RD, 5 * RD)     # sauna passage (rows 3-4)
+SLIDING = ['bath-door']           # 女湯 only: 男湯 is closed for now
 RIGHT_OPEN = (2 * RD, 4 * RD)    # shop passage (rows 4-5)
 FRONT_OPEN = (9.0, 11.0)         # back to the 番台: 2 cells, like a real doorway
 
@@ -86,7 +85,7 @@ def wall_y(name, x0, x1, y0, y1, gap):
 
 
 wall_x('back', BY0, BY1, -0.3, COLS + 0.3, [(x0, x1, DOOR_H) for _, x0, x1, *_ in DOORS])
-wall_y('left', -0.3, 0.0, -0.15, BY1, LEFT_OPEN)
+rbox('left_wall', -0.3, -0.15, 0, 0.0, BY1, WALL_H, M['plaster'], r=0.04)
 wall_y('right', COLS, COLS + 0.3, -0.15, BY1, RIGHT_OPEN)
 
 post_xs = sorted({-0.15, COLS + 0.15} | {x for _, a, b, *_ in DOORS for x in (a - 0.14, b + 0.14)})
@@ -94,13 +93,13 @@ for x in post_xs:
     rbox(f'post_{x:.2f}', x - 0.17, BY0 - 0.1, 0, x + 0.17, BY0 + 0.05, WALL_H, M['wood'], r=0.06, wobble=0.005)
 for z, t in ((DOOR_H, 0.22), (WALL_H - 0.16, 0.26), (0.0, 0.16)):
     rbox(f'beam_{z}', -0.3, BY0 - 0.12, z, COLS + 0.3, BY0 + 0.03, z + t, M['wood'], r=0.06, wobble=0.005)
-for side, xi, sgn, gap in (('l', 0.0, 1, LEFT_OPEN), ('r', COLS, -1, RIGHT_OPEN)):
+for side, xi, sgn, gap in (('l', 0.0, 1, None), ('r', COLS, -1, RIGHT_OPEN)):
     lo, hi = min(xi, xi + 0.12 * sgn), max(xi, xi + 0.12 * sgn)
-    for y in (-0.05, gap[0] - 0.14, gap[1] + 0.14, BY0 - 0.1):
+    for y in ((-0.05, D / 2, BY0 - 0.1) if gap is None else (-0.05, gap[0] - 0.14, gap[1] + 0.14, BY0 - 0.1)):
         rbox(f'side_post_{side}_{y:.2f}', lo - 0.02, y - 0.16, 0, hi + 0.02, y + 0.16, WALL_H, M['wood'], r=0.06)
     for z, t in ((WALL_H - 0.16, 0.26), (DOOR_H, 0.2)):
         rbox(f'side_beam_{side}_{z}', lo, -0.15, z, hi, BY1, z + t, M['wood'], r=0.05)
-    for (a, b) in ((-0.15, gap[0]), (gap[1], BY1)):
+    for (a, b) in (((-0.15, BY1),) if gap is None else ((-0.15, gap[0]), (gap[1], BY1))):
         rbox(f'side_sill_{side}_{a:.1f}', lo, a, 0, hi, b, 0.16, M['wood'], r=0.04)
 
 # lattice transoms: only the two baths glow, the others are plain slats (less yellow overall)
@@ -191,7 +190,11 @@ for did, x0, x1, kind, cloth in DOORS:
         clay.sash(f'{did}_sash', x0, x1, BY0 + 0.05, DOOR_H, M['wood_light'], open_frac=0.0)
     elif kind == 'bath':
         changing_room(did, x0, x1)
-        clay.lattice_door(f'{did}_door', x0, x1, BY0 + 0.05, DOOR_H, M['wood'], M['paper_glow'], bars=7)
+        clay.lattice_door(f'{did}_door', x0, x1, BY0 + 0.05, DOOR_H, M['wood'],
+                          M['paper_glow'] if did in SLIDING else M['paper'], bars=7)
+        if did not in SLIDING:     # 男湯: closed for now
+            clay.sign(f'{did}_closed', (x0 + x1) / 2, BY0 - 0.05, 1.7, 1.1, 0.5, M['wood_light'], '準備中',
+                      M['wood_dark'], size=0.3)
     else:
         lounge_room(did, x0, x1)
     if cloth:
@@ -207,16 +210,17 @@ for i in range(-2, 3):
          RW[0] + i * 0.22 + 0.025, BY0 - 0.06, RW[1] + math.sqrt(max(0, RW[2] ** 2 - (i * 0.22) ** 2)), M['wood_dark'], r=0.01)
 
 # side passages: warm wood corridors turning out of view
-for side, xa, xb, (a, b) in (('sauna', -1.1, 0.0, LEFT_OPEN), ('shop', COLS, COLS + 1.1, RIGHT_OPEN)):
+for side, xa, xb, (a, b) in (('shop', COLS, COLS + 1.1, RIGHT_OPEN),):
     rbox(f'{side}_floor', xa, a - 0.2, -0.05, xb, b + 0.2, 0.07, M['plank'], r=0.03)
     rbox(f'{side}_wall_back', xa, b + 0.1, 0, xb, b + 0.3, DOOR_H + 0.5, M['plaster'], r=0.03)
     end = xa if side == 'sauna' else xb
     rbox(f'{side}_wall_end', end - 0.1, a - 0.2, 0, end + 0.1, b + 0.3, DOOR_H + 0.5,
          M['wood'] if side == 'sauna' else M['plaster'], r=0.03)
     clay.point_light(f'{side}_light', ((xa + xb) / 2, (a + b) / 2, DOOR_H - 0.5), 120, color=(1, 0.74, 0.45))
-for i in range(6):
-    rbox(f'sauna_board_{i}', -1.05, LEFT_OPEN[0] - 0.1, 0.3 + i * 0.45, -0.95, LEFT_OPEN[1] + 0.2, 0.68 + i * 0.45,
-         M['wood_light'], r=0.03)
+# left wall: a notice board where the sauna passage used to be
+rbox('notice_board', 0.0, 3.2, 1.6, 0.1, 5.4, 3.2, M['wood'], r=0.04)
+for i, (yy, zz, mat) in enumerate(((3.5, 2.4, 'card_a'), (4.2, 2.6, 'card_b'), (4.8, 2.2, 'card_a'), (3.9, 1.9, 'card_b'))):
+    rbox(f'notice_{i}', 0.1, yy - 0.25, zz - 0.3, 0.13, yy + 0.25, zz + 0.3, M[mat], r=0.01)
 for i in range(3):
     cyl(f'shop_milk_{i}', COLS + 0.85, RIGHT_OPEN[0] + 0.6 + i * 0.35, 1.0, 1.45, 0.1, M['white'], r_top=0.06)
 rbox('shop_shelf', COLS + 0.7, RIGHT_OPEN[0] + 0.2, 0.9, COLS + 1.0, RIGHT_OPEN[1], 1.0, M['wood'], r=0.03)
@@ -296,8 +300,8 @@ for did, x0, x1, kind, cloth in DOORS:
 pc = clay.to_screen(scene, cam, ((PC[0] + PC[1]) / 2, BY0 - 0.2, 1.6))
 
 relabel = {
-    'changing-door': ('男湯ののれん', '藍ののれんに白く「男」。格子戸を引くと脱衣所。'),
-    'bath-door': ('女湯ののれん', '朱ののれんに白く「女」。格子戸の向こうに湯の気配。'),
+    'changing-door': ('男湯ののれん', '藍ののれんに白く「男」。格子戸に「準備中」の札。'),
+    'bath-door': ('女湯ののれん', '朱ののれんに白く「女」。格子戸を引くと脱衣所。'),
     'lounge-door': ('休憩所ののれん', '緑ののれんの先に、畳と牛乳瓶。障子窓があかるい。'),
     'courtyard-door': ('中庭へのガラス戸', 'ガラス戸の向こうに、石灯籠と紅葉の小さな中庭。'),
 }
@@ -305,9 +309,13 @@ where = {'courtyard-door': [2, 0], 'front': [9, 7]}
 src = clay.source_map('hallway')
 spots = []
 for sp in src['spots']:
-    if sp['id'] == 'outdoor-door':          # the outdoor bath now opens from the bath itself
+    if sp['id'] in ('outdoor-door', 'sauna-door'):   # these now open from inside the bath
         continue
     sp = dict(sp, at=where.get(sp['id'], sp['at']))
+    if sp['id'] == 'changing-door':
+        sp.pop('room', None)                  # 男湯: inspect only for now
+    if sp['id'] == 'bath-door':
+        sp['room'] = 'changing'
     if sp['id'] in hits:
         sp['hit'] = hits[sp['id']]
     if sp['id'] in relabel:
@@ -323,6 +331,7 @@ data = {
     'description': '板張りの縁側。男湯と女湯の格子戸、休憩所、中庭へのガラス戸。',
     'cols': COLS, 'rows': ROWS, 'spawn': [9, 7], 'projection': proj, 'blocked': blocked,
     'spots': spots, 'water': [],
+    'occluders': clay.rail_occluders(scene, cam, [(-0.3, FRONT_OPEN[0]), (FRONT_OPEN[1], COLS + 0.3)], FRONT_H),
 }
 meta = {'openings': openings, 'anchors': {}, 'doors': {'hallway': doors}}
 print('PROJECTION', proj)

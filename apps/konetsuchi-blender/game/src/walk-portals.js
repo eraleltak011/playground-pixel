@@ -1,4 +1,4 @@
-import {passageThreshold} from './bath-passage.js';
+import {passageThreshold,passageTo} from './bath-passage.js';
 import {arrivingAt} from './facilities.js';
 
 // The map's real doors and the bath's return thresholds share one walk rule.
@@ -6,7 +6,7 @@ import {arrivingAt} from './facilities.js';
 export function walkPortal(room,spot,rooms){
  if(!spot||room.startsWith('lab-'))return null;
  let to=spot.room;
- if(!to&&room!=='entry'&&spot.id===passageThreshold(room))to=room==='outdoor'?'bath':'hallway';
+ if(!to&&room!=='entry'&&spot.id===passageThreshold(room))to=passageTo(room);
  if(!to||to===room||!Object.hasOwn(rooms,to)||(room==='station'&&to==='town'))return null;
  return {to,arrive:arrivingAt(to,room)};
 }

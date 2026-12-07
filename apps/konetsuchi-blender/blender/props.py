@@ -154,3 +154,50 @@ def mat(name, x, y, w=1.8, d=0.6, rot=0.0):
         for s in (-1, 1):
             rbox(f'{name}_edge_{s}', x - w / 2, y + s * d / 2 - 0.04, 0.06, x + w / 2, y + s * d / 2 + 0.04, 0.11,
                  M['mat_edge'], r=0.02)
+
+
+def wash_station(name, x, y, rot=0.0, stool=True, width=1.5):
+    """洗い場 one seat: tiled counter, mirror, red/blue taps + spigot, bottles, bucket; stool in front.
+    Faces -y. Returns world points the game needs: {'tap': spigot tip, 'bucket': bucket rim}."""
+    M = mats()
+    W, Dp = width, 0.55
+    by = y + Dp / 2                      # back edge (against a wall)
+    extra = {}
+    if 'tile_w' not in _M:
+        _M['tile_w'] = clay.clay('ws_tile', hexrgb('#eef0ea'), rough=0.18, coat=0.9, bump=0.12, scale=6)
+        _M['ws_top'] = clay.clay('ws_top', hexrgb('#78b8c2'), rough=0.15, coat=1.0, bump=0.4, scale=5)
+        _M['mirror'] = clay.clay('ws_mirror', hexrgb('#c9dde0'), rough=0.03, metallic=0.9, bump=0.0)
+        _M['chrome'] = clay.clay('ws_chrome', hexrgb('#d8dcdc'), rough=0.12, metallic=1.0, bump=0.0)
+        _M['stool'] = clay.clay('ws_stool', hexrgb('#e8c77e'), rough=0.35, coat=0.5, bump=0.2)
+        _M['red'] = clay.clay('ws_red', hexrgb('#c8483a'), rough=0.3, coat=0.6)
+        _M['blue'] = clay.clay('ws_blue', hexrgb('#3f6fb0'), rough=0.3, coat=0.6)
+        _M['bottle_a'] = clay.clay('ws_bottle_a', hexrgb('#f2efe4'), rough=0.2, coat=0.8, bump=0.03)
+        _M['bottle_b'] = clay.clay('ws_bottle_b', hexrgb('#8fb36a'), rough=0.2, coat=0.8, bump=0.03)
+    with _Group(name, x, y, rot):
+        rbox(f'{name}_counter', x - W / 2, y - Dp / 2, 0, x + W / 2, by, 0.55, M['tile_w'], r=0.05)
+        for i in range(int(W / 0.25)):
+            rbox(f'{name}_ctile_{i}', x - W / 2 + 0.03 + i * 0.25, y - Dp / 2 - 0.02, 0.06,
+                 x - W / 2 + (i + 1) * 0.25 - 0.03, y - Dp / 2, 0.5, M['tile_w'], r=0.015)
+        rbox(f'{name}_top', x - W / 2 - 0.03, y - Dp / 2 - 0.05, 0.55, x + W / 2 + 0.03, by, 0.65, M['ws_top'], r=0.04)
+        rbox(f'{name}_back', x - W / 2, by - 0.08, 0.65, x + W / 2, by, 2.55, M['tile_w'], r=0.03)
+        rbox(f'{name}_mframe', x - 0.5, by - 0.12, 1.25, x + 0.5, by - 0.07, 2.45, M['hinoki'], r=0.04)
+        rbox(f'{name}_mirror', x - 0.42, by - 0.14, 1.33, x + 0.42, by - 0.11, 2.37, M['mirror'], r=0.02)
+        rbox(f'{name}_shelf', x - 0.6, by - 0.3, 1.08, x + 0.6, by - 0.08, 1.14, M['chrome'], r=0.02)
+        for i, (dx, mat) in enumerate(((-0.42, M['bottle_a']), (-0.27, M['bottle_b']), (0.4, M['bottle_a']))):
+            cyl(f'{name}_bottle_{i}', x + dx, by - 0.19, 1.14, 1.42, 0.06, mat, verts=14, r_top=0.045)
+            cyl(f'{name}_pump_{i}', x + dx, by - 0.19, 1.42, 1.5, 0.02, M['chrome'], verts=8)
+        for dx, mat in ((-0.22, M['red']), (0.22, M['blue'])):
+            cyl(f'{name}_tap_{dx}', x + dx, by - 0.2, 0.65, 0.9, 0.035, M['chrome'], verts=12)
+            cyl(f'{name}_knob_{dx}', x + dx, by - 0.2, 0.9, 0.96, 0.085, mat, verts=12)
+        rbox(f'{name}_spigot', x - 0.035, by - 0.48, 0.92, x + 0.035, by - 0.12, 0.98, M['chrome'], r=0.03)
+        cyl(f'{name}_spigot_tip', x, by - 0.46, 0.86, 0.94, 0.04, M['chrome'], verts=12)
+        cyl(f'{name}_bucket', x, y - 0.12, 0.65, 0.84, 0.18, M['stool'], verts=24, r_top=0.21)
+        extra['tap'], extra['bucket'] = (x, by - 0.46, 0.86), (x, y - 0.12, 0.8)
+        if stool:
+            sy = y - Dp / 2 - 0.55
+            rbox(f'{name}_seat', x - 0.28, sy - 0.24, 0.32, x + 0.28, sy + 0.24, 0.42, M['stool'], r=0.06)
+            for dx in (-0.2, 0.2):
+                rbox(f'{name}_leg_{dx}', x + dx - 0.05, sy - 0.21, 0, x + dx + 0.05, sy + 0.21, 0.33, M['stool'], r=0.03)
+    # world positions after the group's rotation about (x, y)
+    c, s = math.cos(rot), math.sin(rot)
+    return {k: (x + (px - x) * c - (py - y) * s, y + (px - x) * s + (py - y) * c, pz) for k, (px, py, pz) in extra.items()}

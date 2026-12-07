@@ -9,6 +9,7 @@ import './narrative.css';
 import {inspectableAt,overheadAnchor,markerPosition,mountExamineMarker} from './examine-marker.js';
 import {walkPortal} from './walk-portals.js';
 import {blenderRooms} from './blender-art.js';
+import {paintSteam} from './steam.js';
 import {hasSlidingDoor,slideDoor,paintDoors,doorMoving,clearDoors,preloadDoors} from './sliding-doors.js';
 import {mountDialogueArt} from './dialogue-art.js';
 import './dialogue-art.css';
@@ -870,7 +871,7 @@ function paintErrandFind(){
  g.strokeStyle='#bad9e3';g.beginPath();g.moveTo(-13,2);g.lineTo(4,-2);g.stroke();g.restore();
 }
 function foreground(y){
- if(sceneFor(activeRoom)!=='bath'){
+ if(sceneFor(activeRoom)!=='bath'||blenderRooms.has(activeRoom)){ // Blender rooms ship their own occluders
   for(const poly of (m.occluders??[])){
    if(y<poly.below*H)continue;
    g.save();polygon(poly.edge);g.clip();g.drawImage(room,0,0,W,H);g.restore();
@@ -999,7 +1000,9 @@ function render(ms){
   const [gx,gy]=folkFoot(guest);painters.push([gy,()=>paintFolk(guest,gx,gy,ms)]);
  }
  painters.sort((a,b)=>a[0]-b[0]);for(const [,draw] of painters)draw();
- foreground(painters.at(-1)[0]);g.restore();
+ foreground(painters.at(-1)[0]);
+ if(blenderRooms.has(activeRoom))paintSteam(g,activeRoom,m,W,H,ambientClock/1000,{night:tone==='night',still:!ambientMotion||reduce.matches});
+ g.restore();
 }
 function frame(ms){
  if(!m||loading){last=ms;requestAnimationFrame(frame);return;}

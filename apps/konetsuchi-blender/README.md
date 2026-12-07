@@ -8,8 +8,9 @@ apps/konetsuchi-blender/
   blender/clay.py       粘土マテリアル・角丸ボックス・のれん・行灯・瓦・手すり・文字・書き出しの共通部品と色見本
   blender/entry.py      玄関・番台
   blender/hallway.py    縁側廊下（中庭サッシ／男湯／女湯／休憩）。男湯・女湯の格子戸はスライドするコマも書き出す
-  blender/bath.py       大浴場（主浴槽・薬湯・洗い場・露天風呂へのガラス戸）。湯口・蛇口・灯り・当たり判定も書き出す
-  blender/props.py      小物（檜の腰掛け・籐かご・鉢植え・自販機・ござ）。参考シートから作成
+  blender/changing.py   脱衣所（女湯）。籐かご棚・鏡台・体重計、奥のガラス戸から大浴場へ
+  blender/bath.py       大浴場（主浴槽・洗い場・サウナ・水風呂・露天風呂へのガラス戸）。湯口・蛇口・灯り・当たり判定も書き出す
+  blender/props.py      小物（檜の腰掛け・籐かご・鉢植え・自販機・ござ・洗い場一式）。参考シートから作成
   blender/props_sheet.py 小物を1点ずつ透過 webp に書き出す → game/public/art/props/*.webp
   blender/hero.py       主人公の試作（不採用。元の visitor.webp を使用中）
   blender/apply_meta.py ドアの判定枠・アンカー座標を game/src/blender-art.js に生成
@@ -58,9 +59,13 @@ npx vite --host 127.0.0.1 --port 5173
 - `src/bath-collision.js`：Blender の部屋は生成した判定枠を使う
 - `src/furniture-scale.js`：entry・hallway の縮尺確認 overlay（元の絵の切り抜き）を外し、呼び鈴座標を生成物から読む
 
-`npm test` は 246 件中 5 件が失敗します。どれも元の手描きの絵（entry・hallway・bath）の座標や overlay を確かめるテストで、絵を差し替えたため（想定どおり）。
+`npm test` は 246 件中 6 件が失敗します。どれも元の手描きの絵（entry・hallway・changing・bath）の座標や overlay を確かめるテストで、絵を差し替えたため（想定どおり）。
 
-露天風呂は縁側からではなく大浴場のガラス戸から出入りする（`walk-portals.js`・`facilities.js`・`bath-passage.js`）。
+動線（女湯側）: 縁側 → 女湯ののれん → 脱衣所 → 大浴場 → 露天風呂／サウナ。男湯は「準備中」で入れない。
+戻り先は `bath-passage.js` の `passageTo`、着地点は `facilities.js` の `arrivals`。
+
+湯気は `src/steam.js`（Blender 製の部屋の湯船から立ちのぼる。水風呂は除く）。
+手前の手すりは Blender が書き出す `occluders` で主人公の手前に重ねる。
 
 ## 未対応
 

@@ -8,6 +8,13 @@ export function passageThreshold(room){
 }
 export function passageDestinations(room){
  if(!passageThreshold(room))return [];
- if(room==='outdoor')return [['bath','大浴場']];
- return [['hallway','縁側廊下']];
+ const to=passageTo(room);
+ return [[to,to==='hallway'?'縁側廊下':BATH_PASSAGE[to]]];
+}
+// Women's side, 2026-12 layout: 縁側 → 女湯ののれん → 脱衣所 → 大浴場 → 露天風呂 / サウナ.
+// Each room's front threshold leads one step back along that line.
+const BACK={changing:'hallway',bath:'changing',outdoor:'bath',sauna:'bath'};
+export function passageTo(room){
+ if(!passageThreshold(room)||room==='entry')return null;
+ return BACK[room]??'hallway';
 }

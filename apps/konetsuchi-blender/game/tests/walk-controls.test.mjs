@@ -46,7 +46,7 @@ test('bath taps: water and walls are ignored, floor walks, the door under you cr
  assert.equal(bathTapTarget({...bath,x:.5,y:.1}),null,'garden window');
  assert.deepEqual(bathTapTarget({...bath,x:.5,y:.6})?.to?.length,2,'floor');
  const changing=setup('changing','changing');
- assert.equal(bathTapTarget({...changing,x:.5,y:.45}),null,'review ②: wall under the shoji');
+ assert.equal(bathTapTarget({...changing,x:.3,y:.4}),null,'review ②: wall under the shoji'); // the middle is now the bath door
  const door=changing.map.spots.find(s=>s.id==='entry');
  const out=bathTapTarget({...changing,cell:door.at,x:.48,y:.8});
  assert.equal(out?.cross,true,'tap the doorway you stand on to leave');

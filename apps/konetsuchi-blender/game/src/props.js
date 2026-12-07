@@ -1,6 +1,6 @@
 // Tactile layers keyed to actual objects painted on each clay plate.
 export const PROPS={
- changing:{id:'basket-tag',room:'changing',spot:'baskets',at:[3,5],label:'籐かごに札をかける',duration:850,msg:'籐かごの縁に、小さな藍色の札をかけた。'},
+ changing:{id:'basket-tag',room:'changing',spot:'baskets',at:[2,5],label:'籐かごに札をかける',duration:850,msg:'籐かごの縁に、小さな藍色の札をかけた。'},
  lounge:{id:'warm-tea',room:'lounge',spot:'tea',at:[2,2],label:'お茶をいれる',duration:6000,msg:'湯のみから、ふわっと湯気が立った。'},
  sauna:{id:'sandglass',room:'sauna',spot:'timer',at:[10,4],label:'砂時計を返す',duration:10000,msg:'砂時計を返した。細い砂の筋が落ちていく。'},
  shop:{id:'fridge',room:'shop',spot:'milk',at:[12,3],label:'冷蔵庫の灯りをつける',duration:5000,msg:'冷蔵庫の灯りがつき、牛乳瓶が白く光った。'},

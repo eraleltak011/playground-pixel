@@ -19,8 +19,8 @@ export const scaleProfiles=Object.freeze({
   postcards:{id:'postcards',label:'絵はがき棚',copy:'棚の上段を下げ、手前からはがきをめくれる高さに。'}
  }},
  changing:{title:'脱衣所の縮尺チェック',steps:{
-  basketRack:{id:'baskets',label:'籐かご棚',art:'./art/changing-scale-rack.webp',copy:'主人公が手を伸ばしやすい低い棚に。かごに札をかける遊びはそのまま。'},
-  sittingBench:{id:'scale-changing-bench',label:'檜の腰掛け',art:'./art/changing-scale-bench.webp',copy:'座面をひざに近い高さに。通路の幅と足元はそのまま。'},
+  basketRack:{id:'baskets',label:'籐かご棚',copy:'主人公が手を伸ばしやすい低い棚に。かごに札をかける遊びはそのまま。'},
+  sittingBench:{id:'scale-changing-bench',label:'檜の腰掛け',copy:'座面をひざに近い高さに。通路の幅と足元はそのまま。'},
   exit:{id:'entry',label:'のれん口',copy:'開口を確認。廊下へ戻る位置と、表から見えるのれんは変えていません。'}
  }},
  lounge:{title:'休憩所の縮尺チェック',steps:{
@@ -142,7 +142,7 @@ export function hallwayCurtainHit(spot,adjusted){
 }
 export const hallwayPostcardAnchor=adjusted=>adjusted?[710,408]:null;
 export const entryBellAnchor=()=>blenderAnchors.entryBell;
-export const changingTagAnchor=adjusted=>adjusted?[318,429]:[318,373];
+export const changingTagAnchor=()=>blenderAnchors.changingTag;
 export const loungeTeaAnchor=adjusted=>adjusted?[455,331]:[466,279];
 export const townVendAnchor=(adjusted,original)=>!original?null:adjusted?[original[0],original[1]+7]:original;
 export const reuseRadioAnchor=adjusted=>adjusted?[525,378]:null;

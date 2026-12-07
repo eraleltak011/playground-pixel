@@ -815,3 +815,33 @@ def px_rect(scene, cam, pts, pad=2, W=1440, H=811):
 def px(scene, cam, p, W=1440, H=811):
     s = to_screen(scene, cam, p)
     return [round(s[0] * W), round(s[1] * H)]
+
+
+def hull(pts):
+    """Convex hull of 2D points (monotone chain)."""
+    pts = sorted(set(map(tuple, pts)))
+    if len(pts) < 3:
+        return [list(p) for p in pts]
+
+    def half(seq):
+        out = []
+        for p in seq:
+            while len(out) >= 2 and (out[-1][0] - out[-2][0]) * (p[1] - out[-2][1]) - \
+                    (out[-1][1] - out[-2][1]) * (p[0] - out[-2][0]) <= 0:
+                out.pop()
+            out.append(p)
+        return out
+    lo, hi = half(pts), half(pts[::-1])
+    return [list(p) for p in lo[:-1] + hi[:-1]]
+
+
+def box_outline(scene, cam, x0, y0, z0, x1, y1, z1):
+    return hull([[round(v, 4) for v in to_screen(scene, cam, (x, y, z))]
+                 for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)])
+
+
+def rail_occluders(scene, cam, spans, height, y=-0.3):
+    """The low front rails are the nearest thing in the room: repaint them over people.
+    spans: [(x0, x1)] of each rail piece. `below` 0 = always."""
+    return [{'below': 0, 'edge': box_outline(scene, cam, x0 - 0.2, y - 0.25, 0, x1 + 0.2, y + 0.46, height + 0.15)}
+            for x0, x1 in spans]

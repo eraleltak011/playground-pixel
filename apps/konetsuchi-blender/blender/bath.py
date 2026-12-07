@@ -188,41 +188,15 @@ rbox('spout_groove', TX0 + 0.05, SP[1] - 0.14, SP[2] - 0.04, TX0 + 0.6, SP[1] + 
 SPOUT_MOUTH = (TX0 + 0.6, SP[1], SP[2] - 0.05)
 IMPACT = (TX0 + 1.25, SP[1], WATER_Z)
 
-# ---------------------------------------------------------------- small jade 薬湯 (back right)
-JX0, JX1, JY0, JY1 = 10.05, 13.2, 8.9, BY0 - 0.05
-for name, a, b, c, d in (('front', JX0, JX1, JY0, JY0 + 0.32), ('left', JX0, JX0 + 0.32, JY0, JY1),
-                         ('right', JX1 - 0.32, JX1, JY0, JY1), ('back', JX0, JX1, JY1 - 0.32, JY1)):
-    rbox(f'jade_{name}', a, c, 0, b, d, 0.62, M['jade'], r=0.07, wobble=0.006)
-rbox('jade_water', JX0 + 0.3, JY0 + 0.3, 0.05, JX1 - 0.3, JY1 - 0.3, 0.5, M['herb'], r=0.03)
-for i in range(3):
-    blob(f'yuzu_{i}', JX0 + 0.9 + i * 0.7, JY0 + 0.9 + 0.2 * (i % 2), 0.53, 0.2, 0.2, 0.16, M['maple_b'])
-rbox('jade_sign', JX1 - 1.2, BY0 - 0.12, 1.0, JX1 - 0.2, BY0 - 0.06, 1.4, M['wood_dark'], r=0.03)
-clay.text('jade_sign_t', '薬湯', JX1 - 0.7, BY0 - 0.14, 1.2, 0.22, M['paper'])
-props.plant('jade_plant', JX1 + 0.35, BY0 - 0.45, size=0.8)
-blocking.append(('small-tub', JX0, JY0, COLS, BY0))
-
-# ---------------------------------------------------------------- wash stations (right wall)
-WX = COLS - 0.05
-rbox('wash_counter', WX - 0.75, 1.0, 0, WX, 8.0, 0.55, M['tile_w'], r=0.05)
-rbox('wash_counter_top', WX - 0.8, 0.95, 0.55, WX, 8.05, 0.65, M['blue_rim'], r=0.04)
-for k, y in enumerate((1.75, 3.25, 4.75, 6.25)):
-    rbox(f'mirror_frame_{k}', WX - 0.06, y - 0.48, 1.25, WX, y + 0.48, 2.45, M['wood'], r=0.04)
-    rbox(f'mirror_{k}', WX - 0.09, y - 0.4, 1.33, WX - 0.04, y + 0.4, 2.37, M['mirror'], r=0.02)
-    for s, mat in ((-0.2, M['vermilion']), (0.2, M['indigo'])):          # hot / cold taps
-        cyl(f'tap_{k}_{s}', WX - 0.25, y + s, 0.62, 0.95, 0.04, M['chrome'], verts=12)
-        cyl(f'tap_knob_{k}_{s}', WX - 0.25, y + s, 0.95, 1.0, 0.09, mat, verts=12)
-    rbox(f'spigot_{k}', WX - 0.68, y - 0.035, 1.0, WX - 0.2, y + 0.035, 1.07, M['chrome'], r=0.03)
-    cyl(f'spigot_tip_{k}', WX - 0.66, y, 0.94, 1.02, 0.04, M['chrome'], verts=12)
-    for i, mat in enumerate((M['bottle_a'], M['bottle_b'])):
-        cyl(f'bottle_{k}_{i}', WX - 0.5 + i * 0.0, y + 0.42 - i * 0.14, 0.65, 0.98, 0.06, mat, verts=14, r_top=0.045)
-    sx = WX - 1.35                                                         # stool + bucket in front
-    rbox(f'stool_{k}', sx - 0.28, y - 0.25, 0.32, sx + 0.28, y + 0.25, 0.42, M['stool'], r=0.06)
-    for dx in (-0.2, 0.2):
-        rbox(f'stool_leg_{k}_{dx}', sx + dx - 0.05, y - 0.22, 0, sx + dx + 0.05, y + 0.22, 0.33, M['stool'], r=0.03)
-    cyl(f'bucket_{k}', WX - 0.62, y, 0.65, 0.85, 0.19, M['stool'], verts=24, r_top=0.22)
-COLD_TAP = (WX - 0.66, 4.75, 0.94)
-COLD_BUCKET = (WX - 0.62, 4.75, 0.8)
-blocking.append(('wash-row', 12.0, 1.0, COLS, 8.0))
+# ---------------------------------------------------------------- wash stations (left wall) — reusable prop
+WASH = []
+for k, y in enumerate((1.75, 3.3, 4.85)):
+    WASH.append(props.wash_station(f'wash_{k}', 0.3, y, rot=math.pi / 2))
+COLD_TAP, COLD_BUCKET = WASH[1]['tap'], WASH[1]['bucket']
+blocking.append(('wash-row', 0.0, 1.0, 1.45, 5.6))
+for i, (x, y, z) in enumerate(((2.0, 0.75, 0.0), (2.55, 0.75, 0.0), (2.28, 0.75, 0.3))):  # stacked buckets
+    cyl(f'stack_bucket_{i}', x, y, z, z + 0.3, 0.24, M['stool'], verts=24, r_top=0.27)
+blocking.append(('buckets', 1.7, 0.45, 2.85, 1.05))
 
 
 def side_lantern(name, wall_x, y, z, sgn):
@@ -234,23 +208,63 @@ def side_lantern(name, wall_x, y, z, sgn):
     clay.point_light(f'{name}_light', (wall_x + 0.6 * sgn, y, z), 90, color=(1, 0.66, 0.34), radius=0.45)
 
 
-for i in range(4):                                                         # lanterns over the wash row
-    side_lantern(f'wlantern_{i}', COLS, 1.0 + i * 2.1 + 0.0, 3.5, -1)
-for i, y in enumerate((3.0, 5.4)):
-    side_lantern(f'llantern_{i}', 0.0, y, 3.5, 1)
+LAMPS = [(0.0, 2.5, 1), (0.0, 4.1, 1), (COLS, 2.0, -1), (COLS, 7.4, -1)]
+for i, (wx, y, sgn) in enumerate(LAMPS):
+    side_lantern(f'lantern_{i}', wx, y, 3.5, sgn)
 
-# ---------------------------------------------------------------- towel shelf + buckets (front left)
-rbox('towel_shelf', 0.1, 0.25, 0.45, 2.9, 1.75, 0.55, M['wood_light'], r=0.04)
-for x in (0.25, 2.75):
-    rbox(f'towel_shelf_leg_{x}', x - 0.08, 0.35, 0, x + 0.08, 1.65, 0.45, M['wood'], r=0.03)
-props.basket('towel_basket', 0.95, 1.0, z=0.55, size=0.9)
-blob('flower_vase', 2.3, 1.0, 0.8, 0.45, 0.45, 0.55, P['glaze'])
+# ---------------------------------------------------------------- サウナ: a cedar room in the back-right corner, door facing us
+KX0, KX1, KY0, KY1 = 9.95, COLS, 8.25, BY0
+SAUNA_X = (10.8, 12.1)                        # door, spot [11,3] (landing [11,4] stays clear)
+SAUNA_H = 3.9
+M['cedar'] = clay.wood('cedar', '#c98a52', '#9a5f34', rough=(0.3, 0.5), coat=0.2)
+M['cedar_b'] = clay.wood('cedar_b', '#b97a46', '#8c552e', rough=(0.3, 0.5), coat=0.2)
+for i in range(int(SAUNA_H / 0.3)):           # horizontal cedar boards on the front and side
+    z0 = i * 0.3
+    mat = M['cedar'] if i % 2 else M['cedar_b']
+    for (a_, b_) in ((KX0, SAUNA_X[0] - 0.12), (SAUNA_X[1] + 0.12, KX1)):
+        rbox(f'sauna_board_{i}_{a_:.1f}', a_, KY0, z0 + 0.01, b_, KY0 + 0.12, z0 + 0.29, mat, r=0.03)
+    rbox(f'sauna_side_{i}', KX0, KY0, z0 + 0.01, KX0 + 0.12, KY1, z0 + 0.29, mat, r=0.03)
+rbox('sauna_head', SAUNA_X[0] - 0.12, KY0, 3.25, SAUNA_X[1] + 0.12, KY0 + 0.12, SAUNA_H, M['cedar'], r=0.03)
+rbox('sauna_roof', KX0 - 0.1, KY0 - 0.15, SAUNA_H, KX1, KY1, SAUNA_H + 0.18, M['wood_dark'], r=0.05)
+for x in (KX0 + 0.06, SAUNA_X[0] - 0.12, SAUNA_X[1] + 0.12):
+    rbox(f'sauna_post_{x:.2f}', x - 0.1, KY0 - 0.06, 0, x + 0.1, KY0 + 0.1, SAUNA_H, M['wood_dark'], r=0.04)
+rbox('sauna_inside', SAUNA_X[0], KY0 + 0.3, 0, SAUNA_X[1], KY0 + 0.4, 3.25, M['lamp'], r=0.02)   # glow behind
+rbox('sauna_door', SAUNA_X[0] + 0.03, KY0 + 0.02, 0.05, SAUNA_X[1] - 0.03, KY0 + 0.1, 3.2, M['cedar'], r=0.04)
+for i in range(1, 5):
+    x = SAUNA_X[0] + i * (SAUNA_X[1] - SAUNA_X[0]) / 5
+    rbox(f'sauna_door_slat_{i}', x - 0.02, KY0 - 0.01, 0.2, x + 0.02, KY0 + 0.02, 2.0, M['cedar_b'], r=0.01)
+rbox('sauna_window', SAUNA_X[0] + 0.3, KY0 - 0.01, 2.2, SAUNA_X[1] - 0.3, KY0 + 0.03, 2.95, M['lamp'], r=0.03)
+rbox('sauna_handle', SAUNA_X[1] - 0.25, KY0 - 0.1, 1.2, SAUNA_X[1] - 0.15, KY0 + 0.02, 1.9, M['wood_dark'], r=0.03)
+clay.point_light('sauna_glow', (sum(SAUNA_X) / 2, KY0 - 0.6, 2.6), 70, color=(1, 0.6, 0.3), radius=0.4)
+clay.sign('sauna_sign', sum(SAUNA_X) / 2, KY0 - 0.02, 3.6, 1.3, 0.42, M['wood_dark'], 'サウナ', M['paper'], size=0.26)
+cyl('thermo', SAUNA_X[1] + 0.7, KY0 - 0.04, 2.0, 2.04, 0.22, M['white'], rot=(math.pi / 2, 0, 0)).location.z = 2.3
+blocking.append(('sauna-room', KX0, KY0, COLS, BY0))
+
+# ---------------------------------------------------------------- 水風呂 in front of the sauna, against the right wall
+CX0, CX1, CY0, CY1 = 11.7, COLS - 0.05, 3.05, 5.6   # its rim must not hide the sauna door row
+M['cold'] = C('cold_water', '#a8dfe6', rough=0.03, coat=1.0, bump=0.05, sss=0.0)
+M['cold_rim'] = C('cold_rim', '#9fb7c4', rough=0.25, coat=0.8, bump=0.5, scale=4)
+for name, a_, b_, c_, d_ in (('front', CX0, CX1, CY0, CY0 + 0.32), ('left', CX0, CX0 + 0.32, CY0, CY1),
+                             ('back', CX0, CX1, CY1 - 0.32, CY1), ('right', CX1 - 0.25, CX1, CY0, CY1)):
+    rbox(f'coldtub_{name}', a_, c_, 0, b_, d_, 0.32, M['cold_rim'], r=0.07, wobble=0.006)   # sunk into the floor
+rbox('coldtub_water', CX0 + 0.3, CY0 + 0.3, 0.02, CX1 - 0.25, CY1 - 0.3, 0.22, M['cold'], r=0.03)
+rbox('cold_sign_board', CX0 + 0.5, COLS - 0.02, 0, CX1, COLS, 0, M['wood_dark'])
+clay.bpy.data.objects.remove(clay.bpy.data.objects['cold_sign_board'])
+clay.sign('cold_sign', (CX0 + CX1) / 2, CY1 + 0.05, 1.05, 1.3, 0.4, M['wood_dark'], '水風呂', M['paper'], size=0.24)
+for x in (CX0 + 0.5, CX1 - 0.5):
+    rbox(f'cold_sign_post_{x:.1f}', x - 0.04, CY1 + 0.02, 0, x + 0.04, CY1 + 0.1, 0.85, M['wood_dark'], r=0.02)
+blocking.append(('cold-tub', CX0, CY0, COLS, CY1))
+
+# ---------------------------------------------------------------- towel shelf (front right)
+rbox('towel_shelf', 10.6, 0.3, 0.45, 13.8, 1.5, 0.55, M['wood_light'], r=0.04)
+for x in (10.75, 13.65):
+    rbox(f'towel_shelf_leg_{x}', x - 0.08, 0.4, 0, x + 0.08, 1.4, 0.45, M['wood'], r=0.03)
+props.basket('towel_basket', 11.4, 0.9, z=0.55, size=0.9)
+props.basket('towel_basket_b', 12.4, 0.9, z=0.55, size=0.8)
+blob('flower_vase', 13.25, 0.9, 0.8, 0.45, 0.45, 0.55, P['glaze'])
 for i in range(5):
-    blob(f'flower_{i}', 2.3 + 0.18 * math.cos(i * 1.3), 1.0 + 0.1 * math.sin(i), 1.25 + 0.12 * (i % 3), 0.18, 0.18, 0.16, M['pink'])
-for i, (x, y, z) in enumerate(((3.6, 0.9, 0.0), (4.15, 0.9, 0.0), (3.88, 0.9, 0.3))):  # stacked buckets
-    cyl(f'stack_bucket_{i}', x, y, z, z + 0.3, 0.24, M['stool'], verts=24, r_top=0.27)
-blocking.append(('towel-shelf', 0.05, 0.2, 2.95, 1.8))
-blocking.append(('buckets', 3.3, 0.6, 4.45, 1.2))
+    blob(f'flower_{i}', 13.25 + 0.18 * math.cos(i * 1.3), 0.9 + 0.1 * math.sin(i), 1.25 + 0.12 * (i % 3), 0.18, 0.18, 0.16, M['pink'])
+blocking.append(('towel-shelf', 10.55, 0.25, COLS, 1.55))
 
 # ---------------------------------------------------------------- roof + front
 clay.kawara_back('roof_back', -0.6, COLS + 0.6, BY0 + 0.15, WALL_H + 0.15, M['roof'])
@@ -292,17 +306,17 @@ def pool(pid, x0, y0, x1, y1, z, near):
 
 
 water = [pool('large', TX0 + RIM_W, TY0 + RIM_W, TX1 - RIM_W, TY1 - RIM_W, WATER_Z, [6, 4]),
-         pool('small', JX0 + 0.3, JY0 + 0.3, JX1 - 0.3, JY1 - 0.3, 0.5, [9, 2])]
+         pool('small', CX0 + 0.3, CY0 + 0.3, CX1 - 0.25, CY1 - 0.3, 0.22, [10, 6])]
 m0, imp = SPOUT_MOUTH, IMPACT
 stream = [clay.px(scene, cam, m0), clay.px(scene, cam, (m0[0] + 0.35, m0[1], m0[2] + 0.02)),
           clay.px(scene, cam, (imp[0] - 0.15, imp[1], imp[2] + 0.45)), clay.px(scene, cam, imp)]
 cold = [clay.px(scene, cam, COLD_TAP), clay.px(scene, cam, (COLD_TAP[0] - 0.01, COLD_TAP[1], 0.9)),
         clay.px(scene, cam, (COLD_BUCKET[0], COLD_BUCKET[1], 0.85)), clay.px(scene, cam, COLD_BUCKET)]
-lamp_pts = [S((COLS - 0.4, 1.0 + i * 2.1, 3.5)) for i in range(4)] + [S((0.4, y, 3.5)) for y in (3.0, 5.4)]
+lamp_pts = [S((wx + 0.4 * sgn, y, 3.5)) for wx, y, sgn in LAMPS] + [S((sum(SAUNA_X) / 2, KY0, 2.6))]
 light = {
     'window': clay.screen_box(scene, cam, [(0.4, BY0, WIN_Z0), (COLS - 0.4, BY0, WIN_Z1)]),
     'lights': [[p[0], p[1], 0.05] for p in lamp_pts],
-    'reflections': [S((3.2, 4.5, 0)) + [0.22], S((9.5, 4.0, 0)) + [0.24]],
+    'reflections': [S((4.0, 4.5, 0)) + [0.22], S((9.0, 4.0, 0)) + [0.24]],
 }
 caustics = [S((TX1 + 0.05, TY1, RIM_H)), S((TX1 + 0.6, TY1, 0.05)), S((TX1 + 0.6, TY0 - 0.4, 0.05)),
             S((TX0, TY0 - 0.5, 0.05)), S((TX0, TY0, RIM_H)), S((TX1, TY0, RIM_H))]
@@ -327,35 +341,48 @@ def footprint(fid, x0, y0, x1, y1, z1, pad=0.012):
     return {'id': fid, 'pad': pad, 'points': hull(pts)}
 
 
-footprints = [footprint('blue-bath-rim', TX0, TY0, TX1, TY1, RIM_H), footprint('jade-bath-rim', JX0, JY0, JX1, JY1, 0.62)]
+footprints = [footprint('blue-bath-rim', TX0, TY0, TX1, TY1, RIM_H), footprint('cold-bath-rim', CX0, CY0, CX1, CY1, 0.32)]
 door_rect = clay.px_rect(scene, cam, [(DOOR_X[0] - 0.1, BY0, 0), (DOOR_X[1] + 0.1, BY0, DOOR_H + 0.1)])
 openings = {
     'entry': clay.screen_box(scene, cam, [(FRONT_OPEN[0] + 0.1, -0.3, 0), (FRONT_OPEN[1] - 0.1, -0.3, 1.3)]),
     'window': clay.screen_box(scene, cam, [(DOOR_X[0] + 0.1, BY0, 0), (DOOR_X[1] - 0.1, BY0, DOOR_H - 0.2)]),
+    'sauna-door': clay.screen_box(scene, cam, [(SAUNA_X[0], KY0, 0), (SAUNA_X[1], KY0, 3.2)]),
 }
 
 src = clay.source_map('bath-walk')
 notes = {
     'large': ('青釉の主浴槽', '石の湯口から、たっぷりの湯が落ちる。縁のタイルがつるりと光る。'),
     'window': ('露天風呂への戸', 'ガラス戸の向こうに、岩の露天風呂と松。'),
-    'small': ('薬湯', '翡翠色のタイルの小さな湯船。柚子がぷかりと浮いている。'),
+    'small': ('水風呂', 'サウナのすぐ前に、ひんやり澄んだ水風呂。'),
     'wash': ('洗い場', '鏡と赤青の蛇口、黄色い腰掛けと湯桶が並ぶ洗い場。'),
     'scale-stool': ('腰掛けの足元', '黄色い腰掛けの高さを、立ったまま見比べる。'),
-    'entry': ('出入口', '縁側廊下へ戻る。足ふきマットが敷いてある。'),
+    'entry': ('出入口', '脱衣所へ戻る。足ふきマットが敷いてある。'),
 }
+moved = {'wash': [2, 7], 'scale-stool': [2, 9], 'small': [10, 6]}
+extra_spots = [
+    {'id': 'sauna-door', 'label': 'サウナの扉', 'at': [11, 3], 'room': 'sauna',
+     'note': '杉板の小部屋。小窓の奥が橙色に光っている。'},
+]
 spots = []
 for sp in src['spots']:
     sp = dict(sp)
     if sp['id'] in notes:
         sp['label'], sp['note'] = notes[sp['id']]
+    if sp['id'] in moved:
+        sp['at'] = moved[sp['id']]
+    if sp['id'] in openings:
+        sp['hit'] = openings[sp['id']]
+    spots.append(sp)
+for sp in extra_spots:
     if sp['id'] in openings:
         sp['hit'] = openings[sp['id']]
     spots.append(sp)
 data = {
     'schemaVersion': 1, 'id': 'bath', 'title': src['title'],
-    'description': '庭窓の大浴場。青釉の主浴槽、翡翠色の薬湯、洗い場、露天風呂へのガラス戸。',
+    'description': '庭窓の大浴場。青釉の主浴槽、洗い場、サウナと水風呂、露天風呂へのガラス戸。',
     'cols': COLS, 'rows': ROWS, 'spawn': [7, 8], 'projection': proj, 'blocked': blocked,
-    'spots': spots, 'water': water, 'footprints': footprints, 'outlet': clay.px(scene, cam, imp),
+    'spots': spots, 'water': water, 'footprints': footprints,
+    'occluders': clay.rail_occluders(scene, cam, [(-0.3, FRONT_OPEN[0]), (FRONT_OPEN[1], COLS + 0.3)], FRONT_H), 'outlet': clay.px(scene, cam, imp),
 }
 meta = {
     'room': 'bath', 'openings': openings, 'anchors': {},

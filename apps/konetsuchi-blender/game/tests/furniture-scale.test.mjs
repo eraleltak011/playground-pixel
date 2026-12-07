@@ -133,7 +133,7 @@ test('sauna keeps both benches independently comparable, preserving heater, came
  assert.deepEqual(createScaleSettings('sauna'),{sideTier:true,rearTier:true});
  assert.equal(ROOM_ZOOM.sauna,1.60);
  assert.equal(passageThreshold('sauna'),'entry');
- assert.deepEqual(passageDestinations('sauna'),[['hallway','縁側廊下']]);
+ assert.deepEqual(passageDestinations('sauna'),[['bath','大浴場']]); // the sauna opens off the big bath
  for(const {id,art} of Object.values(scaleProfiles.sauna.steps)){
    assert.ok(route(map,map.spawn,map.spots.find(x=>x.id===id).at)!==null,id);
    if(art) assert.ok(existsSync(new URL('../public/'+art.slice(2),import.meta.url)));

@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {BATH_PASSAGE,passageThreshold} from '../src/bath-passage.js';
+import {BATH_PASSAGE,passageThreshold,passageTo} from '../src/bath-passage.js';
 import {arrivingAt} from '../src/facilities.js';
 import {cast,withCast} from '../src/cast.js';
 import {projector,route,walkable} from '../src/space.js';
 import {outfitFor} from '../src/outfit.js';
-const raw=id=>JSON.parse(readFileSync(new URL(id==='bath'?'../public/map.json':'../public/maps/'+id+'.json',import.meta.url)));
+const raw=id=>JSON.parse(readFileSync(new URL(id==='bath'?'../public/maps/bath-walk.json':'../public/maps/'+id+'.json',import.meta.url)));
 const playable=id=>withCast(raw(id),cast[id]);
 function entrance(from,to){
  const m=playable(to),at=m.spots.find(s=>s.id===arrivingAt(to,from));
@@ -16,10 +16,11 @@ function entrance(from,to){
 test('walkable hallway physically reaches all eight rooms with exact return locations',()=>{
  const hall=playable('hallway'),p=projector(hall.projection);
  for(const room of Object.keys(BATH_PASSAGE)){
-  if(room==='outdoor'){ // reached from the big bath, not the hall
-   const bath=JSON.parse(readFileSync(new URL('../public/maps/bath-walk.json',import.meta.url))); // the map rooms.js loads
-   assert.equal(bath.spots.find(s=>s.id===arrivingAt('bath','outdoor')).room,'outdoor');
-   assert.equal(entrance('bath','outdoor').id,'entry');
+  const prev=passageTo(room)??'hallway'; // women's side chains 縁側 → 脱衣所 → 大浴場 → 露天/サウナ
+  if(prev!=='hallway'){
+   const from=JSON.parse(readFileSync(new URL('../public/maps/'+(prev==='bath'?'bath-walk':prev)+'.json',import.meta.url))); // maps rooms.js loads
+   assert.equal(from.spots.find(s=>s.id===arrivingAt(prev,room)).room,room,prev+'→'+room);
+   assert.equal(entrance(prev,room).id,passageThreshold(room));
    continue;
   }
   const door=entrance(room,'hallway');
