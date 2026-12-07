@@ -11,7 +11,7 @@ function inside(poly,x,y){
  return yes;
 }
 test('the hot spouts follow visible stone outlets and land inside existing water',()=>{
- for(const [slug,url] of [['bath','../public/map.json'],['outdoor','../public/maps/outdoor.json']]){
+ for(const [slug,url] of [['bath','../public/maps/bath-walk.json'],['outdoor','../public/maps/outdoor.json']]){
   const map=JSON.parse(readFileSync(new URL(url,import.meta.url),'utf8')),f=flowFor(slug);
   const start=cubicAt(f.stream,0),end=cubicAt(f.stream,1),p=map.water.find(s=>s.id===f.pool);
   assert.ok(end[1]-start[1]>55);

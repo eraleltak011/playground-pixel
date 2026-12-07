@@ -8,12 +8,16 @@ import json
 import pathlib
 
 DEMO = pathlib.Path(__file__).resolve().parents[1]
-openings, anchors, rooms, doors = {}, {}, [], {}
+openings, anchors, rooms, doors, extras = {}, {}, [], {}, {'flows': {}, 'light': {}, 'cold': {}, 'caustics': {}}
 for f in sorted((DEMO / 'out' / 'meta').glob('*.json')):
     meta = json.loads(f.read_text())
-    rooms.append(f.stem)
+    room = meta.get('room', f.stem)
+    rooms.append(room)
     if meta.get('openings'):
-        openings[f.stem] = meta['openings']
+        openings[room] = meta['openings']
+    for k in extras:
+        if k in meta:
+            extras[k][room] = meta[k]
     anchors.update(meta.get('anchors', {}))
     doors.update(meta.get('doors', {}))
 
@@ -24,6 +28,11 @@ export const blenderOpenings={json.dumps(openings, separators=(',', ':'))};
 export const blenderAnchors={json.dumps(anchors, separators=(',', ':'))};
 // Sliding doors: per room, door id -> crop rect [x,y,w,h] on the 1440x811 plate + frame count.
 // Frames live at /art/doors/<room>-<id>-<k>.webp (k=0 closed .. frames-1 open).
+// Water jets, cold tap, light notes and caustic areas measured in the scene (bath rooms).
+export const blenderFlows={json.dumps(extras['flows'], separators=(',', ':'))};
+export const blenderCold={json.dumps(extras['cold'], separators=(',', ':'))};
+export const blenderLight={json.dumps(extras['light'], separators=(',', ':'))};
+export const blenderCaustics={json.dumps(extras['caustics'], separators=(',', ':'))};
 export const blenderDoors={json.dumps(doors, separators=(',', ':'))};
 """
 (DEMO / 'game' / 'src' / 'blender-art.js').write_text(js)

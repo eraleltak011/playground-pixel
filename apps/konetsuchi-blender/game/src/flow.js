@@ -4,6 +4,8 @@ const curves={
  bath:{pool:'large',stream:[[254,300],[272,294],[292,333],[300,365]],wide:[12,19],dir:[.63,1],distance:145},
  outdoor:{pool:'large',stream:[[196,307],[224,302],[243,348],[246,383]],wide:[13,21],dir:[.61,1],distance:178}
 };
+import {blenderFlows,blenderCold} from './blender-art.js';
+Object.assign(curves,blenderFlows); // rooms rendered from Blender measure their own spout
 export const coldCurve=[[1273,560],[1272,571],[1263,581],[1252,587]];
 export const flowFor=(slug)=>curves[slug]??null;
 const hash=(i)=>{const x=Math.sin(i*127.1+39.13)*43758.5453;return x-Math.floor(x);};
@@ -108,8 +110,9 @@ export function paintFlow(g,slug,map,W,H,t,coldOn){
   }
  }
  if(slug==='bath'&&coldOn){
-  splash(g,coldCurve[3],t,false);
-  falling(g,coldCurve,[1.8,2.4],t,false);
+  const cold=blenderCold[slug]??coldCurve;
+  splash(g,cold[3],t,false);
+  falling(g,cold,[1.8,2.4],t,false);
  }
  g.restore();
 }

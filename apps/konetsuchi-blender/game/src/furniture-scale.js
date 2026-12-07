@@ -130,8 +130,8 @@ export const scaleProfiles=Object.freeze({
   gardenBench:{id:'bench',label:'手ぬぐいのある腰掛け',art:'./art/outdoor-scale-bench.webp',copy:'座面を低くして、手ぬぐいと手桶も取りやすく。石畳と通り道は同じです。'}
  }},
  bath:{title:'大浴場の縮尺チェック',steps:{
-  stool:{id:'scale-stool',label:'洗い場の腰掛け',art:'./art/bath-scale-stool.webp',copy:'腰掛けを低くして、立ったときの膝との位置関係を見る。'},
-  mirror:{id:'wash',label:'洗い場の鏡',art:'./art/bath-scale-mirror.webp',copy:'縦長の鏡を、腰掛けて使う洗い場に合うコンパクトな形に。'},
+  stool:{id:'scale-stool',label:'洗い場の腰掛け',copy:'腰掛けを低くして、立ったときの膝との位置関係を見る。'},
+  mirror:{id:'wash',label:'洗い場の鏡',copy:'縦長の鏡を、腰掛けて使う洗い場に合うコンパクトな形に。'},
   pool:{id:'large',label:'主浴槽の縁',copy:'縁に並んで確認。今回、湯船の形と水面は変えていません。'}
  }}
 });

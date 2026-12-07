@@ -25,7 +25,7 @@ function edgeDistance(x,y,edge){
 }
 function outlet(map,pool,W,H){
   if(pool.id!=='large')return null;
-  const coords=map.id==='outdoor'?[246,383]:map.id==='bathhall-clay'?[300,365]:null;
+  const coords=map.outlet?map.outlet:map.id==='outdoor'?[246,383]:map.id==='bathhall-clay'?[300,365]:null;
   return coords&&[coords[0]/1440*W,coords[1]/811*H];
 }
 function clip(g,edge){

@@ -5,7 +5,7 @@
 set -e
 cd "$(dirname "$0")"
 BLENDER=${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}
-for s in ${@:-entry hallway}; do
+for s in ${@:-entry hallway bath}; do
   echo "== $s"
   "$BLENDER" --background --python "blender/$s.py" 2>&1 | grep -E "Error|Traceback|DONE" || true
 done

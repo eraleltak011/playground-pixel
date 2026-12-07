@@ -1,3 +1,4 @@
+import {blenderCaustics} from './blender-art.js';
 // Small lighting/prop details placed against the original clay scene plates.
 // t is the caller's ambient clock in seconds, so global pause stays deterministic.
 const tau = Math.PI*2;
@@ -33,6 +34,18 @@ export function paintBathLife(g,slug,W,H,t,{night=false,bellAnchor=null}={}) {
    break;
   }
   case 'bath': {
+   if(blenderCaustics.bath){
+    // Blender bath: pale caustics on the wet floor along the tub's front and side.
+    const pts=blenderCaustics.bath,xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+    const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+    shape(g,pts,W,H);g.clip();
+    for(let i=0;i<8;i++){
+     const p=unit(t*.22+i/8);
+     local(x0+(x1-x0)*unit(i*.37+.1*Math.sin(t*.7+i)),y0+(y1-y0)*(.55+.4*p),.03,.012,'170,241,221',
+      (.18+.1*pulse(t,2.3,i))*Math.sin(p*Math.PI));
+    }
+    break;
+   }
    // Moving pale caustics on dry rim/stone; the water renderer owns both pools.
    shape(g,[[.407,.419],[.449,.425],[.461,.726],[.386,.745],[.390,.692]],W,H);g.clip();
    for(let i=0;i<6;i++){

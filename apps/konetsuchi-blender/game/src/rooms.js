@@ -20,7 +20,7 @@ export const rooms={
  station:{label:'こね土中央駅・改札',map:'./maps/station.json',art:'./art/station.webp',note:'改札と売店のあるコンコース。駅前から帰りのバスに乗れる。'},
  town:{label:'こね土町・県道沿い',map:'./maps/town.json',art:'./art/town.webp',note:'県道沿いに、古い銭湯と近所のスーパー。'},
  market:{label:'スーパー',map:'./maps/market.json',art:'./art/market.webp',note:'かごを手に、棚から好きなものをえらぶ。'},
- bath:{label:'大浴場',map:'./maps/bath-walk.json',art:'./art/room.webp',note:'青釉の湯船と庭窓のある、最初の大浴場。'},
+ bath:{label:'大浴場',map:'./maps/bath-walk.json',art:'./art/bath.webp',note:'青釉の湯船と庭窓のある、最初の大浴場。'},
  changing:{label:'脱衣所',map:'./maps/changing.json',art:'./art/changing.webp',note:'籠と木の棚が並ぶ、湯屋の身支度の部屋。'},
  lounge:{label:'休憩所',map:'./maps/lounge.json',art:'./art/lounge.webp',note:'湯上がりに、畳と飲み物でひと休み。'},
  outdoor:{label:'露天風呂',map:'./maps/outdoor.json',art:'./art/outdoor.webp',note:'庭石と木漏れ日の、外の湯。'},

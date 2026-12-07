@@ -750,8 +750,8 @@ def glass():
     p = m.node_tree.nodes['Principled BSDF']
     p.inputs['Base Color'].default_value = (0.85, 0.93, 0.95, 1)
     p.inputs['Roughness'].default_value = 0.04
-    p.inputs['Alpha'].default_value = 0.16
-    p.inputs['Coat Weight'].default_value = 1.0
+    p.inputs['Alpha'].default_value = 0.08
+    p.inputs['Coat Weight'].default_value = 0.35
     p.inputs['Coat Roughness'].default_value = 0.03
     for attr, val in (('surface_render_method', 'BLENDED'), ('blend_method', 'BLEND')):
         try:
@@ -775,3 +775,43 @@ def sash(prefix, x0, x1, y, h, frame, open_frac=0.0, kick=0.85):
         rbox(f'{prefix}_kick_{i}', px0 + 0.05, y + dy + 0.01, 0.0, px0 + w - 0.05, y + dy + 0.06, kick, frame, r=0.02)
         rbox(f'{prefix}_glass_{i}', px0 + 0.06, y + dy + 0.03, kick, px0 + w - 0.06, y + dy + 0.04, h - 0.08,
              glass(), r=0.005)
+
+
+def render_slide_frames(scene, room, bg_hex, doors, fracs, first=None):
+    """Re-render with sliding panels moved and save cropped frames for the game.
+
+    doors: {id: (object name prefixes of the moving panel, slide distance, crop rect [x,y,w,h])}.
+    Frame 0 is cut from the already-rendered out/<room>.png.
+    Saves game/public/art/doors/<room>-<id>-<k>.webp.
+    """
+    door_dir = os.path.join(DEMO, 'game', 'public', 'art', 'doors')
+    os.makedirs(door_dir, exist_ok=True)
+    moving = {did: [o for o in scene.objects if o.name.startswith(tuple(p))] for did, (p, _, _) in doors.items()}
+    base = {o.name: o.location.x for objs in moving.values() for o in objs}
+    for k, frac in enumerate(fracs):
+        raw = first or os.path.join(DEMO, 'out', f'{room}.png')
+        if k:
+            for did, objs in moving.items():
+                for o in objs:
+                    o.location.x = base[o.name] - doors[did][1] * frac
+            raw = os.path.join(DEMO, 'out', f'{room}-slide-{k}.png')
+            scene.render.filepath = raw
+            scene.render.image_settings.file_format = 'PNG'
+            scene.render.image_settings.color_mode = 'RGBA'
+            bpy.ops.render.render(write_still=True)
+        rgb = flat_array(raw, bg_hex)
+        for did, (_, _, rect) in doors.items():
+            save_rgb(crop_px(rgb, rect), os.path.join(door_dir, f'{room}-{did}-{k}.webp'), quality=92)
+    for o in (o for objs in moving.values() for o in objs):
+        o.location.x = base[o.name]
+
+
+def px_rect(scene, cam, pts, pad=2, W=1440, H=811):
+    b = screen_box(scene, cam, pts)
+    x0, y0, x1, y1 = int(b[0] * W) - pad, int(b[1] * H) - pad, int(b[2] * W) + pad, int(b[3] * H) + pad
+    return [x0, y0, x1 - x0, y1 - y0]
+
+
+def px(scene, cam, p, W=1440, H=811):
+    s = to_screen(scene, cam, p)
+    return [round(s[0] * W), round(s[1] * H)]

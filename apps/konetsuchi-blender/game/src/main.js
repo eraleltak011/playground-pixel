@@ -8,6 +8,7 @@ import './examine-marker.css';
 import './narrative.css';
 import {inspectableAt,overheadAnchor,markerPosition,mountExamineMarker} from './examine-marker.js';
 import {walkPortal} from './walk-portals.js';
+import {blenderRooms} from './blender-art.js';
 import {hasSlidingDoor,slideDoor,paintDoors,doorMoving,clearDoors,preloadDoors} from './sliding-doors.js';
 import {mountDialogueArt} from './dialogue-art.js';
 import './dialogue-art.css';
@@ -805,7 +806,7 @@ function waterFX(ms){
   g.save();polygon(w.edge);g.clip();
   const main=w.id==='large'||activeRoom==='outdoor',cx=w.center[0]*W,cy=w.center[1]*H;
   const xs=w.edge.map(p=>p[0]),ys=w.edge.map(p=>p[1]);
-  const bath=sceneFor(activeRoom)==='bath';
+  const bath=sceneFor(activeRoom)==='bath'&&!blenderRooms.has(activeRoom); // painted-plate constants
   const span=bath?(main?330:137):Math.max(100,(Math.max(...xs)-Math.min(...xs))*W*.68);
   const depth=bath?(main?124:35):Math.max(35,(Math.max(...ys)-Math.min(...ys))*H*.72);
   for(let i=0;i<(main?32:14);i++){
