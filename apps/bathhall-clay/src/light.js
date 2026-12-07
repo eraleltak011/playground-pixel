@@ -1,11 +1,22 @@
 // A paint-once lighting plate for each room and time. All texture and
 // silhouette detail stays aligned with the original map projection.
 const ROOM_LIGHT={
+ 'bath-side':{lights:[[.15,.32,.08],[.55,.34,.075],[.9,.37,.10]],reflections:[[.28,.57,.23],[.74,.62,.21]]},
+ 'bath-top':{lights:[[.15,.27,.07],[.81,.29,.10],[.50,.82,.10]],reflections:[[.27,.49,.23],[.73,.54,.21]]},
  bath:{window:[.202,.127,.776,.382],lights:[[.095,.340,.049],[.884,.35,.05],[.954,.409,.049]],reflections:[[.185,.553,.23],[.771,.683,.27]]},
  changing:{window:[.265,.129,.759,.426],lights:[[.101,.331,.07],[.875,.330,.07],[.946,.377,.049]],reflections:[[.343,.635,.27],[.814,.638,.21]]},
  lounge:{window:[.225,.129,.745,.407],lights:[[.109,.361,.063],[.886,.364,.068],[.744,.365,.075]],reflections:[[.332,.628,.27],[.812,.630,.28]]},
  sauna:{lights:[[.076,.382,.104],[.924,.38,.104],[.164,.575,.092],[.482,.505,.10]],reflections:[[.318,.583,.28],[.713,.644,.26]]},
  shop:{window:[.263,.213,.755,.397],lights:[[.206,.196,.079],[.893,.251,.093],[.945,.383,.087],[.827,.408,.082]],reflections:[[.391,.594,.25],[.81,.609,.23]]},
+ bus:{window:[.11,.20,.89,.45],lights:[[.29,.23,.08],[.63,.24,.10],[.86,.27,.085]],reflections:[[.37,.65,.25],[.76,.57,.22]]},
+ 'mall-food':{lights:[[.20,.33,.11],[.48,.32,.13],[.80,.29,.10]],reflections:[[.26,.63,.24],[.70,.55,.24]]},
+ 'mall-style':{lights:[[.19,.33,.11],[.49,.34,.13],[.83,.29,.12]],reflections:[[.29,.63,.22],[.72,.59,.25]]},
+ 'mall-books':{lights:[[.16,.32,.09],[.44,.27,.12],[.82,.32,.14]],reflections:[[.24,.6,.17],[.73,.62,.24]]},
+ lanes:{lights:[[.16,.28,.1],[.50,.31,.1],[.80,.30,.1]],reflections:[[.16,.55,.13],[.51,.58,.18],[.82,.57,.14]]},
+ pachinko:{lights:[[.19,.36,.11],[.46,.32,.14],[.81,.37,.12]],reflections:[[.21,.60,.17],[.74,.61,.20]]},
+ reuse:{lights:[[.2,.33,.12],[.54,.35,.11],[.84,.31,.12]],reflections:[[.24,.62,.18],[.69,.65,.18]]},
+ office:{lights:[[.21,.26,.087],[.51,.21,.11],[.76,.34,.092]],reflections:[[.34,.58,.16],[.72,.61,.15]]},
+ station:{lights:[[.21,.33,.14],[.48,.3,.13],[.81,.32,.14]],reflections:[[.25,.59,.21],[.74,.58,.24]]},
  town:{lights:[[.17,.28,.058],[.39,.28,.055],[.112,.394,.077],[.744,.36,.113]],reflections:[[.14,.58,.14],[.718,.585,.19]]},
  market:{lights:[[.18,.30,.10],[.53,.375,.10],[.84,.34,.12]],reflections:[[.255,.61,.24],[.75,.58,.245]]},
  entry:{lights:[[.243,.236,.065],[.767,.235,.067],[.49,.401,.10]],reflections:[[.47,.66,.26],[.76,.54,.16]]},
@@ -42,8 +53,8 @@ function colorPoolDistance(x,y,items){let strength=0;for(const [u,v,r] of items)
 export function prepareLightPlate(image,slug,mode,W,H){
  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});
  g.drawImage(image,0,0,W,H);
- const img=g.getImageData(0,0,W,H),d=img.data,night=mode==='night',outside=slug==='outdoor'||slug==='courtyard'||slug==='town';
- const notes=ROOM_LIGHT[slug]??ROOM_LIGHT.bath,sky=outside?skyFromTop(d,W,H,slug==='town'):null;
+ const img=g.getImageData(0,0,W,H),d=img.data,night=mode==='night',outside=slug==='outdoor'||slug==='courtyard'||slug==='town'||slug==='lanes';
+ const notes=ROOM_LIGHT[slug]??ROOM_LIGHT.bath,sky=outside?skyFromTop(d,W,H,(slug==='town'||slug==='lanes')):null;
  const [wl,wt,wr,wb]=notes.window??[0,0,0,0],moon=[.729,.082];
  for(let yy=0,p=0;yy<H;yy++){
   const y=yy/H,skyy=clamp(y/.30),edge=clamp((y-.49)*2);

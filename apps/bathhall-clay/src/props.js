@@ -29,8 +29,8 @@ function path(g,p){g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x
 function light(g,x,y,r,rgb,a,sy=1){
  g.save();g.translate(x,y);g.scale(1,sy);const f=g.createRadialGradient(0,0,0,0,0,r);f.addColorStop(0,color(rgb,a));f.addColorStop(1,color(rgb,0));g.fillStyle=f;g.fillRect(-r,-r,r*2,r*2);g.restore();
 }
-function tag(g,q,on,reduced){
- const f=clamp(q/.85);g.translate(318,373);if(!reduced)g.rotate(Math.sin(f*12)*(1-f)*.24);g.globalAlpha*=on?1:1-f;
+function tag(g,q,on,reduced,anchor){
+ const f=clamp(q/.85);g.translate(...(anchor??[318,373]));if(!reduced)g.rotate(Math.sin(f*12)*(1-f)*.24);g.globalAlpha*=on?1:1-f;
  g.strokeStyle='#ece0bd';g.lineWidth=2.3;g.beginPath();g.moveTo(-4,-2);g.quadraticCurveTo(1,-9,3,-1);g.lineTo(0,7);g.stroke();
  path(g,[[-10,7],[8,6],[12,10],[11,31],[8,35],[-9,34],[-12,29],[-12,11]]);
  const t=g.createLinearGradient(-9,5,11,35);t.addColorStop(0,'#789da5');t.addColorStop(.34,'#466f8f');t.addColorStop(1,'#294258');
@@ -58,8 +58,8 @@ function fridge(g,q,night,reduced){
  const x=reduced?1192:1155+clamp(q/.9)*58;g.strokeStyle=color('231,255,244',a*.36);g.lineWidth=3;g.beginPath();g.moveTo(x,240);g.lineTo(x-12,389);g.stroke();g.restore();
  light(g,1199,466,64,'161,231,210',a*(night?.35:.21),.24);
 }
-function ping(g,id,q,reduced,plate){
- const bell=id==='bell',x=bell?1064:1270,y=bell?310:176,life=clamp(q/(bell?.98:2.4));
+function ping(g,id,q,reduced,plate,bellAnchor){
+ const bell=id==='bell',[x,y]=bell?bellAnchor??[1064,310]:[1270,176],life=clamp(q/(bell?.98:2.4));
  if(!bell&&plate&&!reduced&&life<.98){
   // Restore the brown support from a neighboring column, then swing only the blue paper.
   const dx=Math.sin(q*17)*9*(1-life)**2;
@@ -72,16 +72,16 @@ function ping(g,id,q,reduced,plate){
  const r=13+(reduced?.4:life)*(bell?35:50);
  for(const a of [0,Math.PI]){g.beginPath();g.arc(x,y,r,a-.43,a+.43);g.stroke();}
 }
-export function paintProps(g,state,room,W,H,ms,{night=false,reduced=false,plate=null}={}){
+export function paintProps(g,state,room,W,H,ms,{night=false,reduced=false,plate=null,bellAnchor=null,tagAnchor=null}={}){
  const p=PROPS[room],s=p&&state.get(p.id);if(!s)return;
  const t=Math.max(0,ms-s.start);
  if(!(p.id==='basket-tag'&&s.on)&&t>=p.duration)return;
  g.save();g.scale(W/1440,H/811);const q=t/1000;
- if(p.id==='basket-tag')tag(g,q,s.on,reduced);
+ if(p.id==='basket-tag')tag(g,q,s.on,reduced,tagAnchor);
  else if(p.id==='warm-tea')tea(g,q,night,reduced);
  else if(p.id==='sandglass')sand(g,q,night,reduced);
  else if(p.id==='fridge')fridge(g,q,night,reduced);
- else ping(g,p.id,q,reduced,plate);
+ else ping(g,p.id,q,reduced,plate,bellAnchor);
  g.restore();
 }
 let audio;

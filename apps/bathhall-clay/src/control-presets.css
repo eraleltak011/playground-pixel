@@ -1,0 +1,20 @@
+.control-presets{display:none}
+body[data-lab=true] .control-presets{display:block;margin:7px 0;padding:6px;border:1px solid #8c9c89;border-radius:9px;background:#405650;color:#fff4dc}
+.control-presets__buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem}
+.control-presets .control-presets__choice{width:100%;min-height:42px;padding:.2rem .3rem;white-space:normal;background:#524837;border-color:#a8966b;color:#fff4dc;font-size:clamp(.72rem,2.4vw,.86rem)}
+.control-presets .control-presets__choice[aria-pressed=true]{background:#d7e5bb;color:#263a30;border-color:#faf3c2;box-shadow:inset 0 -2px #92aa7a}
+.control-presets__details{display:flex;gap:.4rem;justify-content:space-between;align-items:center}
+.control-presets__hint{font-size:.73rem;margin:.36rem .2rem .14rem}
+.control-presets .control-presets__disclosure{min-height:38px;padding:.1rem .45rem;border-color:#9c9a74;background:#374b44;color:#f7ebce;white-space:nowrap}
+.control-presets .control-presets__disclosure[hidden]{display:none}
+body[data-lab=true] .control-sheet .instruction{display:none}
+body[data-lab=true][data-control-landmarks=closed] #spots{display:none}
+body[data-lab=true][data-control-preset=tap] .control-sheet .pad{display:none}
+body[data-lab=true][data-control-preset=dpad] .control-sheet .pad{grid-template-columns:repeat(3,clamp(50px,13vw,60px));grid-template-rows:repeat(2,clamp(50px,13vw,60px));gap:5px}
+body[data-lab=true][data-control-preset=dpad] .control-sheet .pad button{border-width:2px;background:#6b5444;font-size:18px}
+body[data-lab=true][data-side=true] .control-sheet .pad{grid-template:1fr / repeat(2,48px)}
+body[data-lab=true][data-side=true] .pad [data-dir=up],body[data-lab=true][data-side=true] .pad [data-dir=down]{display:none}
+body[data-lab=true][data-side=true] .pad [data-dir=left]{grid-area:1 / 1}
+body[data-lab=true][data-side=true] .pad [data-dir=right]{grid-area:1 / 2}
+body[data-lab=true][data-side=true][data-control-preset=dpad] .control-sheet .pad{grid-template:1fr / repeat(2,clamp(54px,14vw,64px))}
+body[data-lab=true][data-side=true][data-control-preset=dpad] .pad button{min-height:54px}
