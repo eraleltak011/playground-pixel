@@ -36,25 +36,42 @@ async function plate(room,id,k,scene,tone,W,H){
  return plates.get(key);
 }
 const ready=new Map();
-// Slide door `id` from frame position `from` to `to` (0 closed, 1 open). Resolves when done.
-export async function slideDoor(room,id,{from=0,to=1,dur=360,scene,tone,W=1440,H=811,reduced=false}={}){
+// Slide door `id` from `from` to `to` (0 closed, 1 open). The slide runs on its own clock and
+// calls onFrame() each animation frame to repaint, so it never depends on the game loop
+// (which pauses while a room switch is loading). Resolves when the slide ends.
+export async function slideDoor(room,id,{from=0,to=1,dur=360,scene,tone,W=1440,H=811,reduced=false,onFrame=()=>{}}={}){
  const d=doorsOf(room)[id];if(!d)return;
  try{
-  const frames=await Promise.all(Array.from({length:d.frames},(_,k)=>plate(room,id,k,scene,tone,W,H)));
+  const frames=await Promise.race([
+   Promise.all(Array.from({length:d.frames},(_,k)=>plate(room,id,k,scene,tone,W,H))),
+   new Promise((_,fail)=>setTimeout(fail,1500))
+  ]);
   ready.set(`${room}-${id}:${tone}`,frames);
  }catch{return;}
- if(reduced){motion=to>0?{room,id,from:to,to,start:0,dur:1,tone}:null;return;}
- return new Promise(done=>{motion={room,id,from,to,start:performance.now(),dur,tone,done};});
+ const start=performance.now(),span=reduced?0:dur;
+ motion={room,id,from,to,start,dur:Math.max(1,span),tone};
+ const mine=motion;
+ await new Promise(done=>{
+  const tick=()=>{
+   if(motion!==mine)return done();
+   onFrame();
+   if(performance.now()-start>=span)return done();
+   requestAnimationFrame(tick);
+  };
+  tick();
+  setTimeout(done,span+400); // background tabs throttle rAF: never hang on it
+ });
+ if(motion===mine&&to===0)motion=null;
+ onFrame();
 }
-export const doorMoving=()=>!!motion&&!!motion.done;
-export function clearDoors(){motion?.done?.();motion=null;}
+export const doorMoving=()=>!!motion&&performance.now()-motion.start<motion.dur;
+export function clearDoors(){motion=null;}
 // Paint the moving (or held-open) door. Call right after drawing the room plate.
-export function paintDoors(g,room,ms){
+export function paintDoors(g,room){
  if(!motion||motion.room!==room)return;
  const d=doorsOf(room)[motion.id],frames=ready.get(`${room}-${motion.id}:${motion.tone}`);
  if(!d||!frames)return;
- const q=Math.min(1,Math.max(0,(ms-motion.start)/motion.dur)),e=q<.5?2*q*q:1-2*(1-q)*(1-q);
+ const q=Math.min(1,Math.max(0,(performance.now()-motion.start)/motion.dur)),e=q<.5?2*q*q:1-2*(1-q)*(1-q);
  const pos=motion.from+(motion.to-motion.from)*e,k=Math.round(pos*(d.frames-1));
  const [x,y]=d.rect;g.drawImage(frames[k],x,y);
- if(q>=1&&motion.done){const done=motion.done;motion.done=null;if(motion.to===0)motion=null;done();}
 }

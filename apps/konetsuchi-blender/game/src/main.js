@@ -954,7 +954,7 @@ function render(ms){
  }
  g.translate(c.left,c.top);g.scale(c.zoom,c.zoom);g.translate(-c.x,-c.y);
  g.drawImage(room,0,0,W,H);
- paintDoors(g,activeRoom,ms);
+ paintDoors(g,activeRoom);
  const t=ambientClock/1000;
  const bellAnchor=activeRoom==='entry'?entryBellAnchor({adjusted:!!(furniture?.counter&&furniturePlates?.counter)}):null;
  if(activeRoom==='bus'&&ambientMotion&&!reduce.matches&&!busRequested)paintBusPanes(g,busPanes,t);
@@ -1070,7 +1070,7 @@ async function switchRoom(input,{arrive=null,fresh=false,walkThrough=false}={}){
  const move=Boolean(activeRoom&&room&&!riding);
  const physical=move&&walkThrough&&!reduce.matches;
  const door=move&&walkThrough&&m?.spots.find(s=>same(s.at,cell)&&hasSlidingDoor(activeRoom,s.id));
- if(door){face='up';await slideDoor(activeRoom,door.id,{scene:sceneFor(activeRoom),tone,reduced:reduce.matches});if(ticket!==requestId)return;}
+ if(door){face='up';await slideDoor(activeRoom,door.id,{scene:sceneFor(activeRoom),tone,reduced:reduce.matches,onFrame:()=>render(performance.now())});if(ticket!==requestId)return;}
  const transition=move?threshold.transition(thresholdStyle(activeRoom,slug,walkThrough)):null;
  loader.hidden=Boolean(activeRoom);loader.textContent=wanted.label+'を準備中…';
  if(physical&&phoneOn&&window.scrollY>0)window.scrollTo({top:0,behavior:'instant'});
@@ -1127,7 +1127,7 @@ async function switchRoom(input,{arrive=null,fresh=false,walkThrough=false}={}){
   history.replaceState(null,'',u);
   loader.hidden=true;
   if(phoneOn&&window.scrollY>0)window.scrollTo({top:0,behavior:'instant'});
-  if(move&&arrive&&hasSlidingDoor(slug,arrive))slideDoor(slug,arrive,{from:1,to:0,dur:420,scene:sceneFor(slug),tone,reduced:reduce.matches});
+  if(move&&arrive&&hasSlidingDoor(slug,arrive))slideDoor(slug,arrive,{from:1,to:0,dur:420,scene:sceneFor(slug),tone,reduced:reduce.matches,onFrame:()=>{if(activeRoom===slug)render(performance.now());}});
   if(physical){face=landingDirection();paintThreshold('in',0,face);}
   else {thresholdHero=null;render(performance.now());}
   await transition?.in(physical?q=>paintThreshold('in',q,face):null);
