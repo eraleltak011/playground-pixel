@@ -6,6 +6,8 @@ const ROOM_LIGHT={
  lounge:{window:[.225,.129,.745,.407],lights:[[.109,.361,.063],[.886,.364,.068],[.744,.365,.075]],reflections:[[.332,.628,.27],[.812,.630,.28]]},
  sauna:{lights:[[.076,.382,.104],[.924,.38,.104],[.164,.575,.092],[.482,.505,.10]],reflections:[[.318,.583,.28],[.713,.644,.26]]},
  shop:{window:[.263,.213,.755,.397],lights:[[.206,.196,.079],[.893,.251,.093],[.945,.383,.087],[.827,.408,.082]],reflections:[[.391,.594,.25],[.81,.609,.23]]},
+ entry:{lights:[[.243,.236,.065],[.767,.235,.067],[.49,.401,.10]],reflections:[[.47,.66,.26],[.76,.54,.16]]},
+ courtyard:{lights:[[.051,.317,.07],[.446,.306,.035],[.573,.36,.034],[.945,.317,.065]],reflections:[[.25,.58,.17],[.62,.51,.14],[.89,.54,.20]]},
  outdoor:{lights:[[.057,.338,.066],[.359,.329,.034],[.655,.347,.034],[.913,.343,.052],[.960,.393,.054]],reflections:[[.187,.477,.148],[.320,.529,.135],[.680,.632,.236],[.881,.601,.19]]}
 };
 const mix=(a,b,p)=>a+(b-a)*p;
@@ -38,7 +40,7 @@ function colorPoolDistance(x,y,items){let strength=0;for(const [u,v,r] of items)
 export function prepareLightPlate(image,slug,mode,W,H){
  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});
  g.drawImage(image,0,0,W,H);
- const img=g.getImageData(0,0,W,H),d=img.data,night=mode==='night',outside=slug==='outdoor';
+ const img=g.getImageData(0,0,W,H),d=img.data,night=mode==='night',outside=slug==='outdoor'||slug==='courtyard';
  const notes=ROOM_LIGHT[slug]??ROOM_LIGHT.bath,sky=outside?skyFromTop(d,W,H):null;
  const [wl,wt,wr,wb]=notes.window??[0,0,0,0],moon=[.729,.082];
  for(let yy=0,p=0;yy<H;yy++){
