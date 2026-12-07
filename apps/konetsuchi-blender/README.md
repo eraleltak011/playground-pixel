@@ -65,6 +65,14 @@ npx vite --host 127.0.0.1 --port 5173
 戻り先は `bath-passage.js` の `passageTo`、着地点は `facilities.js` の `arrivals`。
 
 湯気は `src/steam.js`（Blender 製の部屋の湯船から立ちのぼる。水風呂は除く）。
+湯気は湯船のほか、マップの `steam` 箱（例: サウナのストーブ上）からも出る。
+
+サウナ（`blender/sauna.py`）と露天風呂（`blender/outdoor.py`）も Blender 製。どちらも大浴場から出入りする。
+サウナのストーブの火は `embers`、露天の湯口は `flows.outdoor`、桜の花びらは `ambient.outdoor.wind` から描く。
+
+洗い場の風呂椅子（`props.stool`）は部屋とは別のスプライト（`art/sprites/bath-seat-*.webp`）として書き出し、
+`src/seats.js` で人物と前後を並べる。椅子のマスに乗ると主人公が座る。
+座りポーズは主人公モデルの受け取り待ちのため、いまは縦に縮めて表示する仮の姿。
 手前の手すりは Blender が書き出す `occluders` で主人公の手前に重ねる。
 
 ## 未対応

@@ -35,7 +35,6 @@ test('water and painted rims are guarded, and all authored paths still work',()=
    }
   }
  }
- const outside=read('outdoor');
- for(const y of [6,7])assert.equal(canTraverse(outside,[2,y],[1,y]),false,'boulder row '+y);
- assert.ok(canTraverse(outside,[2,8],[1,8]),'the actual stone approach stays open');
+ // (The painted outdoor plate's front-left boulder rows were checked here; the Blender
+ // outdoor has no such boulder, and its rock-pool footprint is covered by the loop above.)
 });

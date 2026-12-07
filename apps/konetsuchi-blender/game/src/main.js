@@ -10,6 +10,7 @@ import {inspectableAt,overheadAnchor,markerPosition,mountExamineMarker} from './
 import {walkPortal} from './walk-portals.js';
 import {blenderRooms} from './blender-art.js';
 import {paintSteam} from './steam.js';
+import {seatsFor,seatAt,paintSeat,preloadSeats,sitFoot,SIT_SQUASH} from './seats.js';
 import {hasSlidingDoor,slideDoor,paintDoors,doorMoving,clearDoors,preloadDoors} from './sliding-doors.js';
 import {mountDialogueArt} from './dialogue-art.js';
 import './dialogue-art.css';
@@ -365,7 +366,7 @@ function chooseLayers(){
    ambient:['bath-top','bath-side'].includes(scene)?null:prepareAmbient(plate,scene,W,H),
    surface:prepareSurface(plate,m,W,H),
    panes:activeRoom==='bus'?prepareBusPanes(plate,m,W,H):[],
-   grove:activeRoom==='outdoor'?prepareGrove(plate,W,H,rawRoom):null
+   grove:activeRoom==='outdoor'&&!blenderRooms.has('outdoor')?prepareGrove(plate,W,H,rawRoom):null
   });
  }
  const layers=renderCache.get(key);
@@ -461,7 +462,9 @@ function getRoom(slug){
 }
 function image(src){return new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=src;});}
 function xy([x,y]){const p=P.screen((x+.5)/m.cols,(y+.5)/m.rows);return [p[0]*W,p[1]*H];}
+function seated(){return !segment&&!thresholdHero?seatAt(activeRoom,cell):null;}
 function playerFoot(){
+ const seat=seated();if(seat)return sitFoot(seat);
  const [x,y]=xy(cell);
  if(!segment)return [x,y];
  const [tx,ty]=xy(segment.to),q=Math.min(1,segment.t/STEP_MS);
@@ -842,13 +845,19 @@ function person(px,py,depth,ms){
  const centered=document.body.dataset.camera==='center';
  const size=inGameAtlasSize(depth);
  if(centered)depth=.5;
+ if(!seated()){ // no floor shadow while sitting on a stool
  const shadow=g.createRadialGradient(px,py+1,1,px,py+2,30+depth*9);
- shadow.addColorStop(0,'rgba(62,39,31,.5)');shadow.addColorStop(1,'rgba(65,44,36,0)');
- g.fillStyle=shadow;ellipse(px,py+2,31+depth*9,9+depth*3);g.fill();
+  shadow.addColorStop(0,'rgba(62,39,31,.5)');shadow.addColorStop(1,'rgba(65,44,36,0)');
+  g.fillStyle=shadow;ellipse(px,py+2,31+depth*9,9+depth*3);g.fill();
+ }
  const pose=thresholdHero?.pose??heroMotion.pose();
  if(document.body.dataset.gesture!==pose.state)document.body.dataset.gesture=pose.state;
- const opts={x:px,y:py,size,face,night:tone==='night'};
+ const seat=seated();
+ if((document.body.dataset.seated??'')!==(seat?.id??''))seat?document.body.dataset.seated=seat.id:delete document.body.dataset.seated;
+ const opts={x:px,y:py,size,face:seat?.face??face,night:tone==='night'};
+ if(seat){g.save();g.translate(px,py);g.scale(1,SIT_SQUASH);g.translate(-px,-py);} // placeholder until the sitting pose arrives
  if(outfitFor(activeRoom)==='bathwear'||!casualVisitor)drawVisitorPose(g,visitor,pose,opts);else drawCasual(g,(homeLife.coat==='teal'&&tealVisitor)||casualVisitor,pose,opts);
+ if(seat)g.restore();
  if(marketState.wrapped&&['market','town','entry'].includes(activeRoom))paintBag(px,py,size);
  else if(roadState.cider&&activeRoom==='town')paintRamune(g,px,py,size,face);
 }
@@ -995,7 +1004,9 @@ function render(ms){
  }
  const painters=[];
  if(actor&&actorImage)painters.push([xy(actor.at)[1],()=>drawNpc(actor,actorImage,ms)]);
- painters.push([y,()=>person(x,y,z,ms)]);
+ const seatNow=seated();
+ for(const s of seatsFor(activeRoom))painters.push([s.foot[1]-.5,()=>paintSeat(g,activeRoom,s)]);
+ painters.push([seatNow?Math.max(y,seatNow.foot[1]):y,()=>person(x,y,z,ms)]);
  if(crowd&&folkArt)for(const guest of crowd.people){
   const [gx,gy]=folkFoot(guest);painters.push([gy,()=>paintFolk(guest,gx,gy,ms)]);
  }
@@ -1085,7 +1096,7 @@ async function switchRoom(input,{arrive=null,fresh=false,walkThrough=false}={}){
   if(ticket!==requestId)return;
   const nextProjector=projector(map.projection);
   actor=sprite?cast[sceneFor(slug)]??null:null;actorImage=sprite;greetingAt=-Infinity;
-  m=withCast(map,actor);P=nextProjector;rawRoom=art;activeRoom=slug;clearDoors();preloadDoors(slug);
+  m=withCast(map,actor);P=nextProjector;rawRoom=art;activeRoom=slug;clearDoors();preloadDoors(slug);preloadSeats(slug);
   furniturePlates=fixturesLoaded;furniture=null;
   if(scaleProfiles[slug]){
    if(!furnitureStates.has(slug))furnitureStates.set(slug,createScaleSettings(slug));

@@ -845,3 +845,51 @@ def rail_occluders(scene, cam, spans, height, y=-0.3):
     spans: [(x0, x1)] of each rail piece. `below` 0 = always."""
     return [{'below': 0, 'edge': box_outline(scene, cam, x0 - 0.2, y - 0.25, 0, x1 + 0.2, y + 0.46, height + 0.15)}
             for x0, x1 in spans]
+
+
+def render_sprites(scene, room, bg_hex, groups, W=1440, H=811):
+    """Render objects as standalone sprites, lit and occluded exactly as in the room.
+
+    groups: {id: tuple of object-name prefixes}. Everything else becomes a holdout (still
+    casts shadows and hides what is behind it, but leaves no pixels). Saves cropped RGBA
+    game/public/art/sprites/<room>-<id>.webp and returns {id: [x, y, w, h]} in plate pixels.
+    """
+    import numpy as np
+    out_dir = os.path.join(DEMO, 'game', 'public', 'art', 'sprites')
+    os.makedirs(out_dir, exist_ok=True)
+    meshes = [o for o in scene.objects if o.type not in ('LIGHT', 'CAMERA', 'EMPTY')]
+    rects = {}
+    for gid, prefixes in groups.items():
+        for o in meshes:
+            o.is_holdout = not o.name.startswith(tuple(prefixes))
+        raw = os.path.join(DEMO, 'out', f'{room}-sprite-{gid}.png')
+        scene.render.filepath = raw
+        scene.render.image_settings.file_format = 'PNG'
+        scene.render.image_settings.color_mode = 'RGBA'
+        bpy.ops.render.render(write_still=True)
+        img = bpy.data.images.load(raw)
+        w, h = img.size
+        px = np.empty(w * h * 4, dtype=np.float32)
+        img.pixels.foreach_get(px)
+        bpy.data.images.remove(img)
+        px = px.reshape(h, w, 4)
+        a = px[..., 3:4]
+        rgb = light_pass(px[..., :3], a, bloom=0.0)
+        ys, xs = np.nonzero(a[..., 0] > 0.02)
+        if not len(xs):
+            continue
+        x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1   # bottom-up rows
+        crop = np.concatenate([rgb, a], axis=2)[y0:y1, x0:x1]
+        ch, cw = crop.shape[:2]
+        im = bpy.data.images.new('sprite', cw, ch, alpha=True)
+        im.pixels.foreach_set(np.ascontiguousarray(crop).ravel())
+        scene.render.image_settings.file_format = 'WEBP'
+        scene.render.image_settings.color_mode = 'RGBA'
+        scene.render.image_settings.quality = 92
+        im.save_render(os.path.join(out_dir, f'{room}-{gid}.webp'), scene=scene)
+        bpy.data.images.remove(im)
+        sx, sy = W / w, H / h
+        rects[gid] = [round(x0 * sx), round((h - y1) * sy), round(cw * sx), round(ch * sy)]
+    for o in meshes:
+        o.is_holdout = False
+    return rects

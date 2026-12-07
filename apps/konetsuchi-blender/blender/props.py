@@ -156,13 +156,9 @@ def mat(name, x, y, w=1.8, d=0.6, rot=0.0):
                  M['mat_edge'], r=0.02)
 
 
-def wash_station(name, x, y, rot=0.0, stool=True, width=1.5):
-    """洗い場 one seat: tiled counter, mirror, red/blue taps + spigot, bottles, bucket; stool in front.
-    Faces -y. Returns world points the game needs: {'tap': spigot tip, 'bucket': bucket rim}."""
-    M = mats()
-    W, Dp = width, 0.55
-    by = y + Dp / 2                      # back edge (against a wall)
-    extra = {}
+def _wash_mats():
+    """Materials shared by the wash station and the stool."""
+    mats()
     if 'tile_w' not in _M:
         _M['tile_w'] = clay.clay('ws_tile', hexrgb('#eef0ea'), rough=0.18, coat=0.9, bump=0.12, scale=6)
         _M['ws_top'] = clay.clay('ws_top', hexrgb('#78b8c2'), rough=0.15, coat=1.0, bump=0.4, scale=5)
@@ -173,6 +169,17 @@ def wash_station(name, x, y, rot=0.0, stool=True, width=1.5):
         _M['blue'] = clay.clay('ws_blue', hexrgb('#3f6fb0'), rough=0.3, coat=0.6)
         _M['bottle_a'] = clay.clay('ws_bottle_a', hexrgb('#f2efe4'), rough=0.2, coat=0.8, bump=0.03)
         _M['bottle_b'] = clay.clay('ws_bottle_b', hexrgb('#8fb36a'), rough=0.2, coat=0.8, bump=0.03)
+
+
+def wash_station(name, x, y, rot=0.0, width=1.5):
+    """洗い場 one place: tiled counter, mirror, red/blue taps + spigot, bottles, bucket. The stool is
+    its own prop (`stool`) so the hero can sit on it.
+    Faces -y. Returns world points the game needs: {'tap': spigot tip, 'bucket': bucket rim}."""
+    M = mats()
+    W, Dp = width, 0.55
+    by = y + Dp / 2                      # back edge (against a wall)
+    extra = {}
+    _wash_mats()
     with _Group(name, x, y, rot):
         rbox(f'{name}_counter', x - W / 2, y - Dp / 2, 0, x + W / 2, by, 0.55, M['tile_w'], r=0.05)
         for i in range(int(W / 0.25)):
@@ -193,11 +200,18 @@ def wash_station(name, x, y, rot=0.0, stool=True, width=1.5):
         cyl(f'{name}_spigot_tip', x, by - 0.46, 0.86, 0.94, 0.04, M['chrome'], verts=12)
         cyl(f'{name}_bucket', x, y - 0.12, 0.65, 0.84, 0.18, M['stool'], verts=24, r_top=0.21)
         extra['tap'], extra['bucket'] = (x, by - 0.46, 0.86), (x, y - 0.12, 0.8)
-        if stool:
-            sy = y - Dp / 2 - 0.55
-            rbox(f'{name}_seat', x - 0.28, sy - 0.24, 0.32, x + 0.28, sy + 0.24, 0.42, M['stool'], r=0.06)
-            for dx in (-0.2, 0.2):
-                rbox(f'{name}_leg_{dx}', x + dx - 0.05, sy - 0.21, 0, x + dx + 0.05, sy + 0.21, 0.33, M['stool'], r=0.03)
     # world positions after the group's rotation about (x, y)
     c, s = math.cos(rot), math.sin(rot)
     return {k: (x + (px - x) * c - (py - y) * s, y + (px - x) * s + (py - y) * c, pz) for k, (px, py, pz) in extra.items()}
+
+
+def stool(name, x, y, rot=0.0, height=0.42):
+    """黄色い風呂椅子: a separate object so it can be drawn in front of / behind the hero.
+    Returns the seat-top world point (where a sitting hero's hips go)."""
+    _wash_mats()
+    M = _M
+    with _Group(name, x, y, rot):
+        rbox(f'{name}_seat', x - 0.28, y - 0.24, height - 0.1, x + 0.28, y + 0.24, height, M['stool'], r=0.06)
+        for dx in (-0.2, 0.2):
+            rbox(f'{name}_leg_{dx}', x + dx - 0.05, y - 0.21, 0, x + dx + 0.05, y + 0.21, height - 0.09, M['stool'], r=0.03)
+    return (x, y, height)

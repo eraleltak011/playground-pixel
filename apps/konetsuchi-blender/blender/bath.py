@@ -193,7 +193,11 @@ WASH = []
 for k, y in enumerate((1.75, 3.3, 4.85)):
     WASH.append(props.wash_station(f'wash_{k}', 0.3, y, rot=math.pi / 2))
 COLD_TAP, COLD_BUCKET = WASH[1]['tap'], WASH[1]['bucket']
-blocking.append(('wash-row', 0.0, 1.0, 1.45, 5.6))
+blocking.append(('wash-row', 0.0, 1.0, 0.85, 5.6))
+# stools are separate sprites so the hero can sit on them (their cells stay walkable)
+SEATS = []
+for k, y in enumerate((1.75, 3.3, 4.85)):
+    SEATS.append((f'seat-{k}', props.stool(f'seat_{k}', 1.2, y, rot=math.pi / 2)))
 for i, (x, y, z) in enumerate(((2.0, 0.75, 0.0), (2.55, 0.75, 0.0), (2.28, 0.75, 0.3))):  # stacked buckets
     cyl(f'stack_bucket_{i}', x, y, z, z + 0.3, 0.24, M['stool'], verts=24, r_top=0.27)
 blocking.append(('buckets', 1.7, 0.45, 2.85, 1.05))
@@ -360,6 +364,8 @@ notes = {
 }
 moved = {'wash': [2, 7], 'scale-stool': [2, 9], 'small': [10, 6]}
 extra_spots = [
+    {'id': sid, 'label': '洗い場の腰掛け', 'at': [int(top[0]), ROWS - 1 - int(top[1])],
+     'note': '黄色い風呂椅子。腰かけて、鏡の前で体を洗う。'} for sid, top in SEATS] + [
     {'id': 'sauna-door', 'label': 'サウナの扉', 'at': [11, 3], 'room': 'sauna',
      'note': '杉板の小部屋。小窓の奥が橙色に光っている。'},
 ]
@@ -393,9 +399,20 @@ meta = {
 print('PROJECTION', proj)
 print('BLOCKED', blocked)
 print('META', meta)
+seat_objs = [o for o in scene.objects if o.name.startswith('seat_')]
+for o in seat_objs:
+    o.hide_render = True                       # stools are not baked into the plate
 clay.write_outputs('bath-walk', 'bath', scene, data, meta, BG, PREVIEW)
 if not PREVIEW:
     w = (DOOR_X[1] - DOOR_X[0]) / 2
     clay.render_slide_frames(scene, 'bath', BG, {'window': (['roten_sash_frame_1_', 'roten_sash_kick_1', 'roten_sash_glass_1'],
                                                             w * 0.92, door_rect)}, SLIDE_FRAMES,
                              first=os.path.join(clay.DEMO, 'out', 'bath-walk.png'))
+    for o in seat_objs:
+        o.hide_render = False
+    rects = clay.render_sprites(scene, 'bath', BG, {sid: (sid.replace('-', '_') + '_',) for sid, _ in SEATS})
+    meta['seats'] = [{'id': sid, 'cell': [int(top[0]), ROWS - 1 - int(top[1])], 'rect': rects[sid],
+                      'foot': clay.px(scene, cam, (top[0], top[1] - 0.05, 0)), 'sit': clay.px(scene, cam, top),
+                      'face': 'left'} for sid, top in SEATS]
+    with open(os.path.join(clay.DEMO, 'out', 'meta', 'bath-walk.json'), 'w') as f:
+        clay.json.dump(meta, f, ensure_ascii=False, indent=1)

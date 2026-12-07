@@ -8,7 +8,7 @@ import json
 import pathlib
 
 DEMO = pathlib.Path(__file__).resolve().parents[1]
-openings, anchors, rooms, doors, extras = {}, {}, [], {}, {'flows': {}, 'light': {}, 'cold': {}, 'caustics': {}}
+openings, anchors, rooms, doors, extras = {}, {}, [], {}, {'flows': {}, 'light': {}, 'cold': {}, 'caustics': {}, 'seats': {}, 'ambient': {}, 'embers': {}}
 for f in sorted((DEMO / 'out' / 'meta').glob('*.json')):
     meta = json.loads(f.read_text())
     room = meta.get('room', f.stem)
@@ -18,6 +18,9 @@ for f in sorted((DEMO / 'out' / 'meta').glob('*.json')):
     for k in extras:
         if k in meta:
             extras[k][room] = meta[k]
+    # ambient flicker: never reuse the painted plates' patch/lamp coordinates on a Blender room
+    if 'ambient' not in meta:
+        extras['ambient'][room] = {'rocks': [], 'lamps': [l[:3] for l in meta.get('light', {}).get('lights', [])]}
     anchors.update(meta.get('anchors', {}))
     doors.update(meta.get('doors', {}))
 
@@ -33,6 +36,11 @@ export const blenderFlows={json.dumps(extras['flows'], separators=(',', ':'))};
 export const blenderCold={json.dumps(extras['cold'], separators=(',', ':'))};
 export const blenderLight={json.dumps(extras['light'], separators=(',', ':'))};
 export const blenderCaustics={json.dumps(extras['caustics'], separators=(',', ':'))};
+// Seats (stools) drawn as separate sprites /art/sprites/<room>-<id>.webp so the hero can sit on them.
+export const blenderSeats={json.dumps(extras['seats'], separators=(',', ':'))};
+// Ambient overrides (ambient.js style) and heater embers (life-bath.js).
+export const blenderAmbient={json.dumps(extras['ambient'], separators=(',', ':'))};
+export const blenderEmbers={json.dumps(extras['embers'], separators=(',', ':'))};
 export const blenderDoors={json.dumps(doors, separators=(',', ':'))};
 """
 (DEMO / 'game' / 'src' / 'blender-art.js').write_text(js)

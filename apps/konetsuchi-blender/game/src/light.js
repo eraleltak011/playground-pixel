@@ -56,7 +56,7 @@ function colorPoolDistance(x,y,items){let strength=0;for(const [u,v,r] of items)
 export function prepareLightPlate(image,slug,mode,W,H){
  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});
  g.drawImage(image,0,0,W,H);
- const img=g.getImageData(0,0,W,H),d=img.data,night=mode==='night',outside=slug==='outdoor'||slug==='courtyard'||slug==='town'||slug==='lanes';
+ const img=g.getImageData(0,0,W,H),d=img.data,night=mode==='night',outside=(slug==='outdoor'&&!blenderLight.outdoor)||slug==='courtyard'||slug==='town'||slug==='lanes';
  const notes=ROOM_LIGHT[slug]??ROOM_LIGHT.bath,sky=outside?skyFromTop(d,W,H,(slug==='town'||slug==='lanes')):null;
  const [wl,wt,wr,wb]=notes.window??[0,0,0,0],moon=[.729,.082];
  for(let yy=0,p=0;yy<H;yy++){

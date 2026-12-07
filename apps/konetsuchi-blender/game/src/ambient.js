@@ -1,3 +1,4 @@
+import {blenderAmbient} from './blender-art.js';
 // Soundless, local animation. Composite soft masks from the original plates;
 // room geometry, tile picking and the visitor are not displaced.
 const S=Math.sin, C=Math.cos, PI=Math.PI, TAU=2*PI;
@@ -41,6 +42,7 @@ const style={
   wind:{source:[.151,.154],wide:.568,fall:.56,n:23,ink:['#ffc4b5','#f5a18f','#ffe9ce','#dc8e76'],scale:1.15}
  }
 };
+Object.assign(style,blenderAmbient); // Blender rooms: no painted-plate patches, lamps from the scene
 function patch(image,W,H,[x,y,w,h,amplitude,phase]){
  const px=Math.round(x*W),py=Math.round(y*H),pw=Math.round(w*W),ph=Math.round(h*H);
  const c=document.createElement('canvas');c.width=pw;c.height=ph;const g=c.getContext('2d');
