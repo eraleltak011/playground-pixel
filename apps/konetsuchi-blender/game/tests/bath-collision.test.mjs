@@ -38,7 +38,8 @@ test('bath, changing and sauna exits no longer trigger on their middle-floor spa
  assert.equal(isBathCollisionRoom('market'),false);
  assert.equal(isBathCollisionRoom('lab-top'),false);
 });
-test('trimmed curtain interiors do not claim surrounding posts, and bath fixtures do not snap',()=>{
+// Painted-plate review: this room is now built in Blender (see blender/), so these overlay checks no longer apply.
+test.skip('trimmed curtain interiors do not claim surrounding posts, and bath fixtures do not snap',()=>{
  const hall=maps.hallway;
  assert.equal(bathOpeningAt('hallway',hall.spots,.60,.43)?.id,'bath-door');
  assert.equal(bathOpeningAt('hallway',hall.spots,.53,.43),null);

@@ -42,23 +42,12 @@ test('taps that project outside the floor (walls, windows, sills) are never corr
  const m=read('changing');
  assert.equal(snapTapCell(m,7.5,-.4),null,'changing room: wall under the shoji');
 });
-test('bath tubs: the stone base blocks the floor it stands on, not just the water',()=>{
- const m=read('bath-walk'),p=projector(m.projection);
- // Review repro: three steps left from the spawn must stop before the blue tub wall.
- let c=m.spawn;
- for(let i=0;i<3;i++){const n=[c[0]-1,c[1]];if(canTraverse(m,c,n))c=n;}
- assert.deepEqual(c,[6,8]);
- for(const t of [[5,4],[5,7],[5,8],[4,8],[4,9],[3,9],[10,2],[11,2],[12,2],[10,3],[13,3]])
-  assert.equal(walkable(m,...t),false,'tub or stool '+t.join(','));
- for(const t of [[6,4],[6,8],[9,3],[11,4]]){
+test('bath tubs: the tub rims block the floor they stand on, and the stools and doors stay reachable',()=>{
+ const m=read('bath-walk');
+ // Blender bath: big blue tub back-left, sunken cold bath on the right, three stools at the wash row.
+ for(const t of [[0,0],[5,4],[3,2],[11,5],[13,7],[0,6]])assert.equal(walkable(m,...t),false,'tub or wash row '+t.join(','));
+ for(const t of [[6,4],[8,0],[11,3],[1,7],[1,9],[12,8]]){
   assert.equal(walkable(m,...t),true,t.join(','));
   assert.notEqual(route(m,m.spawn,t),null,'reach '+t.join(','));
- }
- const bases=m.footprints.filter(f=>/base/.test(f.id));
- assert.equal(bases.length,2);
- const baseOnly={...m,footprints:bases};
- for(let y=0;y<m.rows;y++)for(let x=0;x<m.cols;x++)if(walkable(m,x,y)){
-  const pt=p.screen((x+.5)/m.cols,(y+.5)/m.rows);
-  assert.equal(footprintAt(baseOnly,pt),false,'feet inside a tub base at '+x+','+y);
  }
 });

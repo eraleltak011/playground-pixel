@@ -2,7 +2,7 @@
 export const PHONE_PRIMARY_ACTIONS=Object.freeze([
  ['ride','#bus-board'],['portal','#door-use'],['passage','#passage-links button'],
  ['story','#lost-tell'],['errand','#cast-quest'],['errand-item','#errand-prop'],['market','#market-use'],
- ['facility','#facility-use'],['road','#road-use'],['prop','#prop-toggle'],
+ ['facility','#facility-use'],['road','#road-use'],['wardrobe','#wardrobe'],['prop','#prop-toggle'],
  ['event','#neighborhood-event'],['photo','#photo-capture'],
  ['townfolk','#folk-talk'],['cast','#cast-talk'],['water','#interact'],['inspect','#inspect-action']
 ]);
