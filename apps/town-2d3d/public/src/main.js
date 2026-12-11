@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 
 // ---- Shared town layout (single source of truth for 2D and 3D) ----
 const W = 28;            // tiles
-const H = 20;            // tiles
+const H = 26;            // tiles (south rows: super sento + parking)
 const TILE = 32;         // 2D pixels per tile
 const VIEW_W = W * TILE; // 896
 const VIEW_H = H * TILE; // 640
@@ -40,7 +40,10 @@ const BUILDINGS = [
   { x: 25, y: 16, w: 2, h: 3, height: 7.6, wall: 0xd3e6ea, roof: 0x3e6b7a, type: 'flat' },
   // Shrine hall south-center
   { x: 10, y: 14, w: 2, h: 3, height: 3.8, wall: 0xf5efe4, roof: 0x8c3b2e, type: 'pyramid' },
+  // Super sento (enterable) + its south entrance
+  { x: 2, y: 21, w: 9, h: 4, height: 5.4, wall: 0xf3e6d0, roof: 0x37506b, type: 'flat', sign: '湯', sento: true },
 ];
+const SENTO_DOOR = { x: 6.5, y: 25 }; // town-side entrance point
 
 const TREES = [
   [2, 14], [7, 14], [2, 18], [7, 18], [5.6, 13.6], [1.6, 16], [7.6, 16.2],
@@ -48,11 +51,12 @@ const TREES = [
   [2.5, 8.5], [6.5, 8.5], [10.5, 8.5], [23.5, 8.5], [26.5, 8.5],
   [2.5, 11.5], [6.5, 11.5], [10.5, 11.5], [17.5, 11.5], [21.5, 11.5], [25.5, 11.5],
   [4.5, 4.5], [8.5, 4.5], [12.5, 2.5], [12.5, 6.5],
+  [1.5, 25.5], [11.5, 25.5], [26.5, 25.5], [26.5, 20.5], [16.5, 20.5],
 ];
 
 const LAMPS = [
   [4.5, 8.5], [8.5, 11.5], [12.5, 8.5], [15.5, 11.5],
-  [19.5, 8.5], [24.5, 11.5], [12.5, 4.5], [15.5, 6.5],
+  [19.5, 8.5], [24.5, 11.5], [12.5, 4.5], [15.5, 6.5], [11.5, 20.5], [16.5, 25.5],
 ];
 
 const BENCHES = [
@@ -163,6 +167,12 @@ function makeGroundCanvas(tiles = {}) {
   g.fillStyle = '#f7d154';
   for (let x = 0; x < W; x++) if (x < 12 || x > 15) g.fillRect(x * TILE + 6, 10 * TILE - 2, 20, 4);
   for (let y = 0; y < H; y++) if (y < 8 || y > 11) g.fillRect(14 * TILE - 2, y * TILE + 6, 4, 20);
+  // super sento approach + parking lot (south)
+  fill(2, 25, 9, 1, pat('path', '#e6d7b8'));
+  fill(17, 21, 9, 4, pat('road', '#55555e'));
+  g.fillStyle = 'rgba(255,255,255,0.75)';
+  for (let i = 0; i <= 6; i++) g.fillRect((17 + i * 1.5) * TILE - 2, 21.2 * TILE, 4, 1.5 * TILE);
+  for (let i = 0; i <= 6; i++) g.fillRect((17 + i * 1.5) * TILE - 2, 23.3 * TILE, 4, 1.5 * TILE);
   g.fillStyle = 'rgba(255,255,255,0.85)';
   for (let i = 0; i < 4; i++) {
     g.fillRect(12.15 * TILE, (9.15 + i * 0.45) * TILE, 0.7 * TILE, 0.24 * TILE);
@@ -324,6 +334,13 @@ class TownScene extends Phaser.Scene {
       'manhole', 'ac-unit', 'nobori']) {
       this.load.image(key, 'assets/' + key + '.png');
     }
+    // Batch 4 (PR #24): super sento exterior + interior.
+    for (const key of ['facade-sento', 'sign-sento', 'tile-wood-floor', 'tile-tatami',
+      'tile-bath-tile', 'tile-stone-floor', 'getabako', 'ticket-machine',
+      'noren-men', 'noren-women', 'locker', 'bath-tub', 'sauna-door',
+      'massage-chair', 'manga-shelf', 'vending-drink']) {
+      this.load.image(key, 'assets/' + key + '.png');
+    }
   }
 
   create() {
@@ -346,10 +363,10 @@ class TownScene extends Phaser.Scene {
     wg.fillStyle = '#ffffff'; wg.fillRect(0, 0, 4, 4);
     this.textures.addCanvas('white', white);
     const signColors = ['#2e7d6b', '#a33e4f', '#c96f2e', '#4a7d4f', '#96517c', '#b5793c'];
-    const signAssets = { 'カフェ': 'sign-cafe', 'パン': 'sign-bakery', '花': 'sign-flower', '本': 'sign-book', '雑貨': 'sign-zakka', '菓子': 'sign-kashi' };
+    const signAssets = { 'カフェ': 'sign-cafe', 'パン': 'sign-bakery', '花': 'sign-flower', '本': 'sign-book', '雑貨': 'sign-zakka', '菓子': 'sign-kashi', '湯': 'sign-sento' };
     const facadeAssets = {
       'カフェ': 'facade-cafe', 'パン': 'facade-bakery', '花': 'facade-flower',
-      '本': 'facade-book', '雑貨': 'facade-zakka', '菓子': 'facade-kashi',
+      '本': 'facade-book', '雑貨': 'facade-zakka', '菓子': 'facade-kashi', '湯': 'facade-sento',
     };
     this.facadeKeys = BUILDINGS.map((b) => {
       const key = b.sign ? facadeAssets[b.sign]
@@ -399,12 +416,15 @@ class TownScene extends Phaser.Scene {
     this.cars = CARS.map((c) => ({ ...c }));
     this.npcs = NPCS.map((n, i) => ({ ...n, x: n.wp[0][0], y: n.wp[0][1], next: 1, wait: i * 0.7, dir: 'down' }));
 
+    this.area = 'town';
     this.build2D();
+    this.buildSento2D();
     this.build3D();
     this.bindInput();
 
-    const start = new URLSearchParams(location.search).get('view');
-    this.setView(start === '3d' ? '3d' : '2d');
+    const params = new URLSearchParams(location.search);
+    if (params.get('area') === 'sento') this.enterSento();
+    this.setView(params.get('view') === '3d' ? '3d' : '2d');
   }
 
   build2D() {
@@ -512,7 +532,8 @@ class TownScene extends Phaser.Scene {
       }
       const facadeKey = this.facadeKeys[i];
       if (facadeKey) {
-        const fw = w, fh = fw / 3;
+        const fw = b.sento ? Math.min(w, 190) : w;
+        const fh = b.sento ? fw * 96 / 256 : fw / 3;
         const facade = this.add.image(x + w / 2, y + h + 2, facadeKey)
           .setOrigin(0.5, 1).setDisplaySize(fw, fh);
         facade.depth = y + h;
@@ -618,6 +639,7 @@ class TownScene extends Phaser.Scene {
     label(4.5, 12.55, '公園');
     label(10.5, 18.55, '神社');
     label(21.5, 15.5, '商店街');
+    label(6.5, 20.55, 'スーパー銭湯');
 
     // chimney smoke (2D)
     const chimneyB = BUILDINGS.find((b) => b.chimney);
@@ -659,6 +681,110 @@ class TownScene extends Phaser.Scene {
     this.charDir = 'down';
     this.layer2d.add([this.charShadow, this.char2d]);
     this.sortables.push(this.char2d);
+  }
+
+  buildSento2D() {
+    this.layerSento = this.add.container(0, 0).setVisible(false);
+    const c = document.createElement('canvas');
+    c.width = VIEW_W; c.height = VIEW_H;
+    const g = c.getContext('2d');
+    const pat = (key, fallback) => this.textures.exists(key)
+      ? g.createPattern(this.textures.get(key).getSourceImage(), 'repeat') : fallback;
+    const fill = (x, y, w, h, style) => {
+      g.fillStyle = style;
+      g.fillRect(x * TILE, y * TILE, w * TILE, h * TILE);
+    };
+    fill(0, 0, W, H, '#2c2620');
+    fill(1, 1, 16, 9.5, pat('tile-bath-tile', '#bfe0e2'));      // bath hall
+    fill(17.5, 1, 9.5, 9.5, pat('tile-stone-floor', '#8a8f96')); // rotenburo
+    fill(1, 11, 9.5, 8.5, pat('tile-wood-floor', '#c8a06a'));   // locker room
+    fill(11, 11, 16, 8.5, pat('tile-tatami', '#cfc98a'));       // rest area
+    fill(1, 20, 26, 5, pat('tile-wood-floor', '#c8a06a'));      // entrance hall
+    // walls
+    g.fillStyle = '#6b5138';
+    const wall = (x, y, w, h) => g.fillRect(x * TILE, y * TILE, w * TILE, h * TILE);
+    wall(0.7, 0.7, 26.6, 0.3); wall(0.7, 0.7, 0.3, 24.6); wall(27, 0.7, 0.3, 24.6);
+    wall(0.7, 25, 12.3, 0.3); wall(15, 25, 12.3, 0.3);
+    wall(1, 10.5, 7, 0.3); wall(9, 10.5, 8, 0.3);          // bath/locker divider (gap x8-9)
+    wall(17.2, 1, 0.3, 4); wall(17.2, 6, 0.3, 4.5);        // roten divider (gap y5-6)
+    wall(10.5, 11, 0.3, 4); wall(10.5, 16, 0.3, 3.5);      // locker/rest (gap y15-16)
+    wall(1, 19.5, 3, 0.3); wall(5, 19.5, 3, 0.3); wall(9, 19.5, 18, 0.3); // hall (gaps x4-5, x8-9)
+    this.textures.addCanvas('sento-ground', c);
+    const ground = this.add.image(0, 0, 'sento-ground').setOrigin(0, 0);
+    ground.depth = -1000;
+    this.layerSento.add(ground);
+
+    const put = (key, x, y, scale = 1, originY = 0.92) => {
+      if (!this.textures.exists(key)) return;
+      const img = this.add.image(x * TILE, y * TILE, key).setOrigin(0.5, originY).setScale(scale);
+      img.depth = y * TILE;
+      this.layerSento.add(img);
+    };
+    // bath hall
+    put('bath-tub', 4.5, 4.2, 1.7, 0.5); put('bath-tub', 10.5, 4.2, 1.7, 0.5);
+    put('bath-tub', 7.5, 8.2, 1.4, 0.5);
+    put('sauna-door', 15.6, 2.6, 1.1);
+    // rotenburo
+    put('bath-tub', 22.5, 5, 2.2, 0.5);
+    put('planter', 19, 2, 1); put('planter', 26, 9, 1); put('tree', 25.8, 2.4, 0.8);
+    // locker room
+    put('locker', 3, 11.9, 1.1); put('locker', 6, 11.9, 1.1); put('locker', 9, 11.9, 1.1);
+    put('locker', 3, 18.6, 1.1); put('locker', 6, 18.6, 1.1);
+    // rest area
+    put('massage-chair', 13, 13.4, 1.1, 0.5); put('massage-chair', 15, 13.4, 1.1, 0.5);
+    put('massage-chair', 17, 13.4, 1.1, 0.5);
+    put('manga-shelf', 21.5, 12, 1.2); put('manga-shelf', 24.5, 12, 1.2);
+    put('vending-drink', 26.2, 15, 1.1); put('vending-drink', 26.2, 17.2, 1.1);
+    put('bench', 20, 16.5, 1.2, 0.5); put('bench', 23.5, 16.5, 1.2, 0.5);
+    // entrance hall
+    put('getabako', 4, 24.4, 1.2); put('getabako', 7.5, 24.4, 1.2);
+    put('ticket-machine', 11, 24.5, 1.1);
+    put('noren-men', 4.5, 20.1, 1.1); put('noren-women', 8.5, 20.1, 1.1);
+    put('planter', 16, 24.4, 1); put('planter', 24, 24.4, 1);
+
+    const label = (x, y, text) => {
+      const t = this.add.text(x * TILE, y * TILE, text, {
+        fontSize: '14px', color: '#3a2c1c', fontFamily: 'sans-serif',
+        backgroundColor: 'rgba(255,248,230,0.85)', padding: { x: 6, y: 2 },
+      }).setOrigin(0.5);
+      t.depth = 5000;
+      this.layerSento.add(t);
+    };
+    label(8.5, 1.6, '大浴場'); label(22.5, 1.6, '露天風呂');
+    label(5.5, 14.8, '脱衣所'); label(19, 18.6, '湯上がり休憩処');
+    label(4.5, 21.2, '男湯'); label(8.5, 21.2, '女湯');
+    label(14, 24.9, '玄関（下で出る）');
+
+    this.sentoSolids = [
+      [2.4, 2.6, 4.2, 3.2], [8.4, 2.6, 4.2, 3.2], [5.6, 6.8, 3.8, 2.8], // tubs
+      [20.2, 3.4, 4.6, 3.2], // roten tub
+      [15, 1.2, 1.2, 1.6],   // sauna
+      [1.4, 11.2, 9.2, 0.9], [1.4, 17.9, 6.2, 0.9], // lockers
+      [12.2, 12.4, 5.6, 2], [19.8, 11.2, 6.4, 1], [25.7, 14, 1, 4], // rest furniture
+      [2.2, 23.6, 7.6, 1], [10.5, 23.7, 1, 1], // getabako + ticket
+      [1, 10.4, 7, 0.5], [9, 10.4, 8, 0.5],
+      [17.1, 1, 0.5, 4], [17.1, 6, 0.5, 4.6],
+      [10.4, 11, 0.5, 4], [10.4, 16, 0.5, 3.6],
+      [1, 19.4, 3, 0.5], [5, 19.4, 3, 0.5], [9, 19.4, 18, 0.5],
+    ];
+  }
+
+  enterSento() {
+    this.area = 'sento';
+    this.charPos = { x: 14, y: 23.6 };
+    this.moveTarget = null;
+    this.layer2d.remove([this.charShadow, this.char2d]);
+    this.layerSento.add([this.charShadow, this.char2d]);
+    this.setView('2d');
+  }
+
+  exitSento() {
+    this.area = 'town';
+    this.charPos = { x: SENTO_DOOR.x, y: 25.55 };
+    this.moveTarget = null;
+    this.layerSento.remove([this.charShadow, this.char2d]);
+    this.layer2d.add([this.charShadow, this.char2d]);
+    this.setView(this.view);
   }
 
   build3D() {
@@ -739,7 +865,7 @@ class TownScene extends Phaser.Scene {
       }
 
       if (this.facadeKeys[i]) {
-        world.addDecal(cx, 1.12, cz + bd / 2 + 0.02, 0, 0, 1, bw * 0.94, this.facadeKeys[i]);
+        world.addDecal(cx, b.sento ? 1.7 : 1.12, cz + bd / 2 + 0.02, 0, 0, 1, b.sento ? 10.5 : bw * 0.94, this.facadeKeys[i]);
       }
       if (b.sign) {
         // awning + sign decal on the south face
@@ -1001,19 +1127,31 @@ class TownScene extends Phaser.Scene {
 
   setView(view) {
     this.view = view;
-    this.layer2d.setVisible(view === '2d');
-    this.world.setVisible(view === '3d');
+    const inSento = this.area === 'sento';
+    this.layer2d.setVisible(view === '2d' && !inSento);
+    this.layerSento.setVisible(inSento);
+    this.world.setVisible(view === '3d' && !inSento);
     document.getElementById('btn2d').classList.toggle('active', view === '2d');
     document.getElementById('btn3d').classList.toggle('active', view === '3d');
     document.getElementById('btnFollow').hidden = view !== '3d';
-    document.getElementById('hint').textContent = view === '2d'
-      ? 'タップ／スティック／WASDで移動'
-      : 'ドラッグで回転・ホイールでズーム／スティック・WASDで移動';
+    document.getElementById('hint').textContent = this.area === 'sento'
+      ? 'スーパー銭湯の中（3D内装は準備中）'
+      : view === '2d'
+        ? 'タップ／スティック／WASDで移動'
+        : 'ドラッグで回転・ホイールでズーム／スティック・WASDで移動';
   }
 
   collides(x, y) {
+    if (this.area === 'sento') {
+      if (x < 1.2 || y < 1.2 || x > W - 1.2 || y > H - 0.9) return true;
+      for (const [sx, sy, sw, sh] of this.sentoSolids) {
+        if (x > sx - 0.25 && x < sx + sw + 0.25 && y > sy - 0.25 && y < sy + sh + 0.25) return true;
+      }
+      return false;
+    }
     if (x < 0.4 || y < 0.4 || x > W - 0.4 || y > H - 0.4) return true;
     for (const b of BUILDINGS) {
+      if (b.sento && x > 5.9 && x < 7.1) continue; // entrance gap
       if (x > b.x - 0.28 && x < b.x + b.w + 0.28 && y > b.y - 0.28 && y < b.y + b.h + 0.28) return true;
     }
     const dx = (x - POND.x) / (POND.rx + 0.2), dy = (y - POND.y) / (POND.ry + 0.2);
@@ -1057,6 +1195,13 @@ class TownScene extends Phaser.Scene {
     const prevX = this.charPos.x, prevY = this.charPos.y;
     if (vx && !this.collides(this.charPos.x + vx, this.charPos.y)) this.charPos.x += vx;
     if (vy && !this.collides(this.charPos.x, this.charPos.y + vy)) this.charPos.y += vy;
+    if (this.area === 'town'
+      && this.charPos.x > 5.9 && this.charPos.x < 7.1 && this.charPos.y < 25.05) {
+      this.enterSento();
+    } else if (this.area === 'sento'
+      && this.charPos.x > 13 && this.charPos.x < 15 && this.charPos.y > 24.75) {
+      this.exitSento();
+    }
     const moving = Math.abs(this.charPos.x - prevX) + Math.abs(this.charPos.y - prevY) > 0.0001;
     if (moving) {
       this.charDir = Math.abs(vx) > Math.abs(vy)
