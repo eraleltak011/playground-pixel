@@ -70,7 +70,7 @@ const FLOWERS = [
 // Cars drive loops on the roads. Lane offsets keep them on the correct side.
 const CARS = [
   { color: 0xd64545, path: 'h', lane: 9.5, pos: 3, speed: 3.4, dir: 1 },
-  { color: 0x3e7cb1, path: 'h', lane: 10.5, pos: 22, speed: 3.0, dir: -1 },
+  { color: 0x9fc3e0, path: 'h', lane: 10.5, pos: 22, speed: 2.6, dir: -1, truck: true },
   { color: 0xf2b544, path: 'v', lane: 13.5, pos: 16, speed: 2.8, dir: -1 },
   { color: 0x7fb069, path: 'v', lane: 14.5, pos: 4, speed: 3.2, dir: 1 },
 ];
@@ -81,6 +81,7 @@ const NPCS = [
   { jacket: '#5b7fb8', hair: '#6b4a2f', speed: 0.75, wp: [[2.2, 15.5], [7.6, 15.5], [7.6, 17.6], [2.2, 17.6]] },
   { jacket: '#e0a458', hair: '#3a3a3a', speed: 0.95, wp: [[16.6, 15.5], [26.4, 15.5], [26.4, 11.5], [16.6, 11.5]] },
   { jacket: '#7a9e7e', hair: '#8c8c8c', speed: 0.7, wp: [[2.5, 11.5], [12.5, 11.5], [12.5, 8.5], [2.5, 8.5]] },
+  { jacket: '#e0a458', hair: '#6b4a2f', speed: 0.8, wp: [[15.5, 6.5], [15.5, 2.5], [12.5, 2.5], [12.5, 8.5]] },
 ];
 
 // tile coords -> 3D world coords (town centered on origin)
@@ -97,7 +98,7 @@ function mulberry32(seed) {
 }
 
 // ---- Ground plan: one canvas used as the 2D map and the 3D ground texture ----
-function makeGroundCanvas() {
+function makeGroundCanvas(tiles = {}) {
   const c = document.createElement('canvas');
   c.width = VIEW_W; c.height = VIEW_H;
   const g = c.getContext('2d');
@@ -107,42 +108,43 @@ function makeGroundCanvas() {
     g.fillRect(tx * TILE, ty * TILE, w * TILE, h * TILE);
   };
 
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    px(x, y, 1, 1, (x + y) % 2 ? '#79c25f' : '#74ba58');
-  }
-  for (let i = 0; i < 2600; i++) {
-    g.fillStyle = rnd() > 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(0,60,0,0.06)';
-    g.fillRect(rnd() * VIEW_W, rnd() * VIEW_H, 3, 3);
-  }
+  const pat = (key, fallback) => tiles[key] ? g.createPattern(tiles[key], 'repeat') : fallback;
+  const fill = (tx, ty, w, h, style) => {
+    g.fillStyle = style;
+    g.fillRect(tx * TILE, ty * TILE, w * TILE, h * TILE);
+  };
 
-  px(PARK.x, PARK.y, PARK.w, PARK.h, '#5da84c');
-  px(PARK.x, 15, PARK.w, 1, '#e6d7b8');
-  px(4, PARK.y, 1, PARK.h, '#e6d7b8');
-  g.fillStyle = '#8fd0ee';
-  g.beginPath(); g.ellipse(POND.x * TILE, POND.y * TILE, POND.rx * TILE + 4, POND.ry * TILE + 4, 0, 0, Math.PI * 2); g.fill();
-  g.fillStyle = '#4aa3d8';
-  g.beginPath(); g.ellipse(POND.x * TILE, POND.y * TILE, POND.rx * TILE, POND.ry * TILE, 0, 0, Math.PI * 2); g.fill();
-  g.fillStyle = 'rgba(255,255,255,0.35)';
-  g.beginPath(); g.ellipse((POND.x - 0.7) * TILE, (POND.y - 0.4) * TILE, 26, 9, -0.4, 0, Math.PI * 2); g.fill();
-
-  for (let y = PLAZA.y; y < PLAZA.y + PLAZA.h; y++) {
-    for (let x = PLAZA.x; x < PLAZA.x + PLAZA.w; x++) {
-      px(x, y, 1, 1, (x + y) % 2 ? '#e3d5b8' : '#d9c8a6');
+  fill(0, 0, W, H, pat('grass', '#76bc5a'));
+  if (!tiles.grass) {
+    for (let i = 0; i < 2600; i++) {
+      g.fillStyle = rnd() > 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(0,60,0,0.06)';
+      g.fillRect(rnd() * VIEW_W, rnd() * VIEW_H, 3, 3);
     }
   }
 
+  fill(PARK.x, PARK.y, PARK.w, PARK.h, pat('grass', '#5da84c'));
+  px(PARK.x, PARK.y, PARK.w, PARK.h, 'rgba(0,90,0,0.13)');
+  fill(PARK.x, 15, PARK.w, 1, pat('path', '#e6d7b8'));
+  fill(4, PARK.y, 1, PARK.h, pat('path', '#e6d7b8'));
+  g.fillStyle = '#8fd0ee';
+  g.beginPath(); g.ellipse(POND.x * TILE, POND.y * TILE, POND.rx * TILE + 4, POND.ry * TILE + 4, 0, 0, Math.PI * 2); g.fill();
+  g.save();
+  g.beginPath(); g.ellipse(POND.x * TILE, POND.y * TILE, POND.rx * TILE, POND.ry * TILE, 0, 0, Math.PI * 2);
+  g.clip();
+  fill(POND.x - POND.rx, POND.y - POND.ry, POND.rx * 2, POND.ry * 2, pat('water', '#4aa3d8'));
+  g.restore();
+  g.fillStyle = 'rgba(255,255,255,0.35)';
+  g.beginPath(); g.ellipse((POND.x - 0.7) * TILE, (POND.y - 0.4) * TILE, 26, 9, -0.4, 0, Math.PI * 2); g.fill();
+
+  fill(PLAZA.x, PLAZA.y, PLAZA.w, PLAZA.h, pat('plaza', '#e0d0ae'));
+
   for (const b of BUILDINGS) px(b.x, b.y, b.w, b.h, '#d8cfc0');
 
-  px(0, 8, W, 1, '#cfc8bd'); px(0, 11, W, 1, '#cfc8bd');
-  px(12, 0, 1, H, '#cfc8bd'); px(15, 0, 1, H, '#cfc8bd');
-  g.strokeStyle = 'rgba(0,0,0,0.08)'; g.lineWidth = 1;
-  for (let x = 0; x <= W; x++) {
-    g.beginPath(); g.moveTo(x * TILE, 8 * TILE); g.lineTo(x * TILE, 9 * TILE); g.stroke();
-    g.beginPath(); g.moveTo(x * TILE, 11 * TILE); g.lineTo(x * TILE, 12 * TILE); g.stroke();
-  }
+  fill(0, 8, W, 1, pat('sidewalk', '#cfc8bd')); fill(0, 11, W, 1, pat('sidewalk', '#cfc8bd'));
+  fill(12, 0, 1, H, pat('sidewalk', '#cfc8bd')); fill(15, 0, 1, H, pat('sidewalk', '#cfc8bd'));
 
-  px(0, 9, W, 2, '#4a4a52');
-  px(13, 0, 2, H, '#4a4a52');
+  fill(0, 9, W, 2, pat('road', '#4a4a52'));
+  fill(13, 0, 2, H, pat('road', '#4a4a52'));
   g.fillStyle = '#f7d154';
   for (let x = 0; x < W; x++) if (x < 12 || x > 15) g.fillRect(x * TILE + 6, 10 * TILE - 2, 20, 4);
   for (let y = 0; y < H; y++) if (y < 8 || y > 11) g.fillRect(14 * TILE - 2, y * TILE + 6, 4, 20);
@@ -290,10 +292,26 @@ class TownScene extends Phaser.Scene {
     this.load.image('sign-bakery', 'assets/sign-bakery.png');
     this.load.image('sign-flower', 'assets/sign-flower.png');
     this.load.image('sign-book', 'assets/sign-book.png');
+    // Batch 2 (PR #18): ground tiles, props, more residents, truck, sky.
+    const sheet2 = { frameWidth: 24, frameHeight: 36 };
+    this.load.spritesheet('npc4-walk', 'assets/npc4-walk.png', sheet2);
+    this.load.spritesheet('npc5-walk', 'assets/npc5-walk.png', sheet2);
+    for (const key of ['tile-grass', 'tile-road', 'tile-sidewalk', 'tile-plaza',
+      'tile-path', 'tile-water', 'fountain', 'torii', 'lamp', 'bench',
+      'sign-zakka', 'sign-kashi', 'truck']) {
+      this.load.image(key, 'assets/' + key + '.png');
+    }
+    this.load.image('sky-tex', 'assets/sky.png');
   }
 
   create() {
-    this.textures.addCanvas('ground', makeGroundCanvas());
+    const tileImgs = {};
+    for (const name of ['grass', 'road', 'sidewalk', 'plaza', 'path', 'water']) {
+      if (this.textures.exists('tile-' + name)) {
+        tileImgs[name] = this.textures.get('tile-' + name).getSourceImage();
+      }
+    }
+    this.textures.addCanvas('ground', makeGroundCanvas(tileImgs));
     this.textures.addCanvas('wall', makeWallCanvas());
     this.textures.addCanvas('clock', makeClockCanvas());
     this.textures.addCanvas('sky', makeSkyCanvas());
@@ -306,7 +324,7 @@ class TownScene extends Phaser.Scene {
     wg.fillStyle = '#ffffff'; wg.fillRect(0, 0, 4, 4);
     this.textures.addCanvas('white', white);
     const signColors = ['#2e7d6b', '#a33e4f', '#c96f2e', '#4a7d4f', '#96517c', '#b5793c'];
-    const signAssets = { 'カフェ': 'sign-cafe', 'パン': 'sign-bakery', '花': 'sign-flower', '本': 'sign-book' };
+    const signAssets = { 'カフェ': 'sign-cafe', 'パン': 'sign-bakery', '花': 'sign-flower', '本': 'sign-book', '雑貨': 'sign-zakka', '菓子': 'sign-kashi' };
     this.signKeys = BUILDINGS.map((b, i) => {
       if (!b.sign) return null;
       const asset = signAssets[b.sign];
@@ -316,7 +334,9 @@ class TownScene extends Phaser.Scene {
     });
 
     // Walk cycles: rows are down / left / right / up, 4 frames each.
-    this.walkSheets = ['char-walk', 'npc1-walk', 'npc2-walk', 'npc3-walk'];
+    this.walkSheets = ['char-walk', 'npc1-walk', 'npc2-walk', 'npc3-walk', 'npc4-walk', 'npc5-walk'];
+    // plaza, park (elderly), shopping street (shopkeeper), sidewalk, north sidewalk
+    this.npcSheets = ['npc1-walk', 'npc5-walk', 'npc4-walk', 'npc2-walk', 'npc3-walk'];
     this.hasSprites = this.textures.exists('char-walk');
     if (this.hasSprites) {
       for (const sheetKey of this.walkSheets) {
@@ -386,15 +406,27 @@ class TownScene extends Phaser.Scene {
     }
     // benches
     for (const [bx, by, rot] of BENCHES) {
-      g.fillStyle(0x8d6e63, 1);
-      if (rot) g.fillRect(bx * TILE - 4, by * TILE - 14, 8, 28);
-      else g.fillRect(bx * TILE - 14, by * TILE - 4, 28, 8);
+      if (this.textures.exists('bench')) {
+        const img = this.add.image(bx * TILE, by * TILE, 'bench').setScale(0.85);
+        if (rot) img.setRotation(Math.PI / 2);
+        this.layer2d.add(img);
+      } else {
+        g.fillStyle(0x8d6e63, 1);
+        if (rot) g.fillRect(bx * TILE - 4, by * TILE - 14, 8, 28);
+        else g.fillRect(bx * TILE - 14, by * TILE - 4, 28, 8);
+      }
     }
 
     // torii
-    g.fillStyle(0xc73e2c, 1);
-    g.fillRect((TORII.x - 0.85) * TILE, (TORII.y - 0.12) * TILE, 1.7 * TILE, 7);
-    g.fillRect((TORII.x - 0.62) * TILE, (TORII.y + 0.28) * TILE, 1.24 * TILE, 5);
+    if (this.textures.exists('torii')) {
+      const img = this.add.image(TORII.x * TILE, (TORII.y + 0.55) * TILE, 'torii')
+        .setOrigin(0.5, 0.92).setScale(0.72);
+      this.layer2d.add(img);
+    } else {
+      g.fillStyle(0xc73e2c, 1);
+      g.fillRect((TORII.x - 0.85) * TILE, (TORII.y - 0.12) * TILE, 1.7 * TILE, 7);
+      g.fillRect((TORII.x - 0.62) * TILE, (TORII.y + 0.28) * TILE, 1.24 * TILE, 5);
+    }
 
     BUILDINGS.forEach((b, i) => {
       const x = b.x * TILE, y = b.y * TILE, w = b.w * TILE, h = b.h * TILE;
@@ -452,12 +484,17 @@ class TownScene extends Phaser.Scene {
     });
 
     // fountain
-    g.fillStyle(0x9aa5ad, 1);
-    g.fillCircle(FOUNTAIN.x * TILE, FOUNTAIN.y * TILE, 26);
-    g.fillStyle(0x4aa3d8, 1);
-    g.fillCircle(FOUNTAIN.x * TILE, FOUNTAIN.y * TILE, 20);
-    g.fillStyle(0xbfe6f7, 1);
-    g.fillCircle(FOUNTAIN.x * TILE, FOUNTAIN.y * TILE, 7);
+    if (this.textures.exists('fountain')) {
+      const img = this.add.image(FOUNTAIN.x * TILE, FOUNTAIN.y * TILE, 'fountain').setScale(0.66);
+      this.layer2d.add(img);
+    } else {
+      g.fillStyle(0x9aa5ad, 1);
+      g.fillCircle(FOUNTAIN.x * TILE, FOUNTAIN.y * TILE, 26);
+      g.fillStyle(0x4aa3d8, 1);
+      g.fillCircle(FOUNTAIN.x * TILE, FOUNTAIN.y * TILE, 20);
+      g.fillStyle(0xbfe6f7, 1);
+      g.fillCircle(FOUNTAIN.x * TILE, FOUNTAIN.y * TILE, 7);
+    }
 
     // pond sparkles
     this.sparkles = [];
@@ -491,8 +528,14 @@ class TownScene extends Phaser.Scene {
       }
     });
     for (const [tx, ty] of LAMPS) {
-      g.fillStyle(0x37474f, 1); g.fillCircle(tx * TILE, ty * TILE, 3);
-      g.fillStyle(0xfff3c4, 1); g.fillCircle(tx * TILE, ty * TILE, 2);
+      if (this.textures.exists('lamp')) {
+        const img = this.add.image(tx * TILE, (ty + 0.35) * TILE, 'lamp')
+          .setOrigin(0.5, 0.92).setScale(0.58);
+        this.layer2d.add(img);
+      } else {
+        g.fillStyle(0x37474f, 1); g.fillCircle(tx * TILE, ty * TILE, 3);
+        g.fillStyle(0xfff3c4, 1); g.fillCircle(tx * TILE, ty * TILE, 2);
+      }
     }
 
     const label = (x, y, text) => {
@@ -519,14 +562,16 @@ class TownScene extends Phaser.Scene {
     // cars + NPCs + player (2D sprites, positions shared with 3D)
     const hasCar = this.textures.exists('car');
     this.carSprites = this.cars.map((car, i) => {
-      const s = this.add.image(0, 0, hasCar ? 'car' : 'car' + i).setScale(0.95);
-      if (hasCar) s.setTint(car.color);
+      const useTruck = car.truck && this.textures.exists('truck');
+      const s = this.add.image(0, 0, useTruck ? 'truck' : hasCar ? 'car' : 'car' + i)
+        .setScale(useTruck ? 0.9 : 0.95);
+      if (hasCar || useTruck) s.setTint(car.color);
       this.layer2d.add(s);
       return s;
     });
     this.npcSprites = this.npcs.map((npc, i) => {
       const shadow = this.add.ellipse(0, 0, 20, 8, 0x000000, 0.2);
-      const sheet = this.walkSheets[1 + (i % 3)];
+      const sheet = this.npcSheets[i % this.npcSheets.length];
       const s = this.hasSprites && this.textures.exists(sheet)
         ? this.add.sprite(0, 0, sheet, 1).setOrigin(0.5, 0.92).setScale(1.22)
         : this.add.image(0, 0, 'npc' + i).setOrigin(0.5, 0.92).setScale(1.05);
@@ -547,8 +592,10 @@ class TownScene extends Phaser.Scene {
     // Supersample: render the world at 1.5x and scale down for smooth edges.
     const world = this.add.world3D(VIEW_W / 2, VIEW_H / 2, VIEW_W * 1.5, VIEW_H * 1.5).setScale(1 / 1.5);
     this.world = world;
+    // The painted sky asset bands badly as a panorama; keep the procedural
+    // gradient for the sky and use the asset only for reflections.
     world.setSky('sky');
-    world.setEnvironment('sky');
+    world.setEnvironment(this.textures.exists('sky-tex') ? 'sky-tex' : 'sky');
     world.setAmbientColor(0x77879a);
     world.setDirectionalLight(-0.45, -1, -0.3, 0xfff0d8, 1.0);
     world.setFog(0xcfe8f5, 130, 240);
@@ -709,8 +756,14 @@ class TownScene extends Phaser.Scene {
 
     // lamps: lathe posts, glowing heads, real point lights (tiled)
     for (const [ltx, lty] of LAMPS) {
-      const post = world.addMesh(wx(ltx), 0, wz(lty), 'lampPost');
-      post.setTint(0x37474f);
+      if (this.textures.exists('lamp')) {
+        const post = world.addBillboard(wx(ltx), 0, wz(lty), 'lamp');
+        post.setSize(1.15, 2.3);
+        post.setLighting(false);
+      } else {
+        const post = world.addMesh(wx(ltx), 0, wz(lty), 'lampPost');
+        post.setTint(0x37474f);
+      }
       const head = world.addSphere(wx(ltx), 2.62, wz(lty), 0.27, 'white');
       head.setTint(0xfff3c4);
       head.setLighting(false);
@@ -768,12 +821,13 @@ class TownScene extends Phaser.Scene {
       const lightR = world.addBox(0.48, 0.55, -1.56, 0.34, 0.18, 0.06, 'white');
       lightR.setTint(0xfff3c4); lightR.setLighting(false); lightR.setGlow(0.7);
       model.add([lightL, lightR]);
+      if (car.truck) model.setScale(1.05, 1.25, 1.45);
       return { model, wheels };
     });
 
     // NPC billboards + player billboard
     this.npcMeshes = this.npcs.map((npc, i) => {
-      const sheet = this.walkSheets[1 + (i % 3)];
+      const sheet = this.npcSheets[i % this.npcSheets.length];
       const useSheet = this.hasSprites && this.textures.exists(sheet);
       const b = world.addBillboard(wx(npc.x), 0, wz(npc.y), useSheet ? sheet : 'npc' + i);
       if (useSheet) b.setFrame(1);
