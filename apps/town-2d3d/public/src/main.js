@@ -19,11 +19,11 @@ const TORII = { x: 10.5, y: 12.6 };
 // x, y, w, h in tiles; height in 3D units; wall/roof colors; roof type; optional sign
 const BUILDINGS = [
   // NW houses (gable roofs)
-  { x: 1, y: 1, w: 3, h: 3, height: 3.2, wall: 0xf3e2c7, roof: 0xb5523c, type: 'gable', chimney: true },
-  { x: 5, y: 1, w: 3, h: 3, height: 3.6, wall: 0xe8eef2, roof: 0x3c5a78, type: 'gable' },
-  { x: 9, y: 1, w: 3, h: 3, height: 3.2, wall: 0xf7ead9, roof: 0x7a4a2b, type: 'gable' },
-  { x: 1, y: 5, w: 3, h: 3, height: 3.4, wall: 0xeef0e2, roof: 0x5d7a3c, type: 'gable' },
-  { x: 5, y: 5, w: 3, h: 3, height: 3.2, wall: 0xf6e3e3, roof: 0x94505e, type: 'gable' },
+  { x: 1, y: 1, w: 3, h: 3, height: 3.2, wall: 0xf3e2c7, roof: 0xb5523c, type: 'gable', chimney: true, facade: 'facade-house-showa', roofTex: 'roof-tile' },
+  { x: 5, y: 1, w: 3, h: 3, height: 3.8, wall: 0xe8eef2, roof: 0x3c5a78, type: 'gable', facade: 'facade-house-modern', roofTex: 'roof-slate' },
+  { x: 9, y: 1, w: 3, h: 3, height: 3.4, wall: 0xf7ead9, roof: 0x7a4a2b, type: 'gable', facade: 'facade-house-heisei', roofTex: 'roof-slate' },
+  { x: 1, y: 5, w: 3, h: 3, height: 5.4, wall: 0xeef0e2, roof: 0x5d7a3c, type: 'gable', facade: 'facade-apartment', roofTex: 'roof-slate' },
+  { x: 5, y: 5, w: 3, h: 3, height: 3.2, wall: 0xf6e3e3, roof: 0x94505e, type: 'gable', facade: 'facade-house-shop', roofTex: 'roof-tile' },
   { x: 9, y: 5, w: 3, h: 3, height: 4.0, wall: 0xfdf6e3, roof: 0x2e7d6b, type: 'flat', sign: '本' },
   // NE offices + clock tower on the plaza
   { x: 16, y: 1, w: 4, h: 3, height: 10, wall: 0xcfd8e3, roof: 0x5a6b7d, type: 'flat' },
@@ -79,6 +79,7 @@ const PROPS = [
   ['ac-unit', 4.3, 3.6, 0.85, 1.1, 0.88], ['ac-unit', 8.3, 7.6, 0.85, 1.1, 0.88],
   ['ac-unit', 23.3, 14.6, 0.85, 1.1, 0.88],
   ['nobori', 16.3, 15.3, 0.62, 0.8, 2.1], ['nobori', 22.3, 8.4, 0.62, 0.8, 2.1],
+  ['garden-stone', 8.3, 4.4, 0.55, 1.3, 1.1], ['garden-stone', 4.3, 8.4, 0.55, 1.3, 1.1],
 ];
 const MANHOLES = [[6.5, 9.5], [20.5, 10.5], [13.5, 5.5], [14.5, 16.5]];
 
@@ -331,7 +332,7 @@ class TownScene extends Phaser.Scene {
     for (const key of ['facade-cafe', 'facade-bakery', 'facade-flower', 'facade-book',
       'facade-zakka', 'facade-kashi', 'facade-house', 'facade-shrine',
       'vending', 'bicycle', 'utility-pole', 'planter', 'trash-bin',
-      'manhole', 'ac-unit', 'nobori']) {
+      'manhole', 'ac-unit', 'nobori', 'garden-stone']) {
       this.load.image(key, 'assets/' + key + '.png');
     }
     // Batch 4 (PR #24): super sento exterior + interior.
@@ -339,6 +340,12 @@ class TownScene extends Phaser.Scene {
       'tile-bath-tile', 'tile-stone-floor', 'getabako', 'ticket-machine',
       'noren-men', 'noren-women', 'locker', 'bath-tub', 'sauna-door',
       'massage-chair', 'manga-shelf', 'vending-drink']) {
+      this.load.image(key, 'assets/' + key + '.png');
+    }
+    // Batch 5 (PR #26): Pixel V2 house facades + roofs.
+    for (const key of ['facade-house-showa', 'facade-apartment', 'facade-house-modern',
+      'facade-house-shop', 'facade-house-heisei', 'roof-tile', 'roof-slate',
+      'laundry-pole', 'carport', 'garden-stone']) {
       this.load.image(key, 'assets/' + key + '.png');
     }
   }
@@ -369,7 +376,8 @@ class TownScene extends Phaser.Scene {
       '本': 'facade-book', '雑貨': 'facade-zakka', '菓子': 'facade-kashi', '湯': 'facade-sento',
     };
     this.facadeKeys = BUILDINGS.map((b) => {
-      const key = b.sign ? facadeAssets[b.sign]
+      const key = b.facade ? b.facade
+        : b.sign ? facadeAssets[b.sign]
         : b.type === 'gable' ? 'facade-house'
         : (b.x === 10 && b.y === 14) ? 'facade-shrine' : null;
       return key && this.textures.exists(key) ? key : null;
@@ -420,6 +428,7 @@ class TownScene extends Phaser.Scene {
     this.build2D();
     this.buildSento2D();
     this.build3D();
+    this.buildSento3D();
     this.bindInput();
 
     const params = new URLSearchParams(location.search);
@@ -755,6 +764,17 @@ class TownScene extends Phaser.Scene {
     label(4.5, 21.2, '男湯'); label(8.5, 21.2, '女湯');
     label(14, 24.9, '玄関（下で出る）');
 
+    this.steam2d = [];
+    for (const [sx, sy] of [[4.5, 4.2], [10.5, 4.2], [7.5, 8.2], [22.5, 5]]) {
+      for (let i = 0; i < 5; i++) {
+        const img = this.add.image(sx * TILE, sy * TILE, 'smoke')
+          .setScale(1.6).setAlpha(0.25);
+        img.depth = 4000;
+        this.layerSento.add(img);
+        this.steam2d.push({ img, x: sx, y: sy, phase: (i * 0.37 + sx) % 1 });
+      }
+    }
+
     this.sentoSolids = [
       [2.4, 2.6, 4.2, 3.2], [8.4, 2.6, 4.2, 3.2], [5.6, 6.8, 3.8, 2.8], // tubs
       [20.2, 3.4, 4.6, 3.2], // roten tub
@@ -775,7 +795,7 @@ class TownScene extends Phaser.Scene {
     this.moveTarget = null;
     this.layer2d.remove([this.charShadow, this.char2d]);
     this.layerSento.add([this.charShadow, this.char2d]);
-    this.setView('2d');
+    this.setView(this.view || '2d');
   }
 
   exitSento() {
@@ -785,6 +805,89 @@ class TownScene extends Phaser.Scene {
     this.layerSento.remove([this.charShadow, this.char2d]);
     this.layer2d.add([this.charShadow, this.char2d]);
     this.setView(this.view);
+  }
+
+  buildSento3D() {
+    const world = this.add.world3D(VIEW_W / 2, VIEW_H / 2, VIEW_W * 1.5, VIEW_H * 1.5).setScale(1 / 1.5);
+    this.worldSento = world;
+    world.setSky('sky');
+    world.setAmbientColor(0xa89880);
+    world.setDirectionalLight(-0.3, -1, -0.2, 0xffe8c8, 0.9);
+    world.setShadows(64, 1024, 0.3);
+    world.setGlow(1.2, 1, 0.25);
+    world.setTiledLights();
+    world.addPlane(0, 0, 0, W * T3, H * T3, 'sento-ground');
+
+    const wallMat = (x, y, w, h, height, tint) => {
+      const m = world.addBox(wx(x + w / 2), height / 2, wz(y + h / 2), w * T3, height, h * T3, 'white');
+      m.setTint(tint);
+      m.setCastShadow(true);
+      return m;
+    };
+    // perimeter + dividers (low walls so the dollhouse view stays readable)
+    wallMat(0.7, 0.7, 26.6, 0.3, 2.6, 0x8a6a4a);
+    wallMat(0.7, 0.7, 0.3, 24.6, 2.6, 0x8a6a4a);
+    wallMat(27, 0.7, 0.3, 24.6, 2.6, 0x8a6a4a);
+    wallMat(0.7, 25, 12.3, 0.3, 2.6, 0x8a6a4a);
+    wallMat(15, 25, 12.3, 0.3, 2.6, 0x8a6a4a);
+    wallMat(1, 10.5, 7, 0.3, 2.2, 0x7a9aa0); wallMat(9, 10.5, 8, 0.3, 2.2, 0x7a9aa0);
+    wallMat(17.2, 1, 0.3, 4, 2.2, 0x7a8a90); wallMat(17.2, 6, 0.3, 4.5, 2.2, 0x7a8a90);
+    wallMat(10.5, 11, 0.3, 4, 2.2, 0xa88a5f); wallMat(10.5, 16, 0.3, 3.5, 2.2, 0xa88a5f);
+    wallMat(1, 19.5, 3, 0.3, 2.2, 0xa88a5f); wallMat(5, 19.5, 3, 0.3, 2.2, 0xa88a5f);
+    wallMat(9, 19.5, 18, 0.3, 2.2, 0xa88a5f);
+
+    // tubs: stone rim box + reflective water top + steam
+    const tub = (x, y, w, h) => {
+      const rim = world.addBox(wx(x + w / 2), 0.45, wz(y + h / 2), w * T3, 0.9, h * T3, 'white');
+      rim.setTint(0x9aa4a8); rim.setCastShadow(true);
+      const water = world.addBox(wx(x + w / 2), 0.92, wz(y + h / 2), (w - 0.5) * T3, 0.08, (h - 0.5) * T3, 'white');
+      water.setTint(0x5fb6d9); water.setReflection(0.45); water.setLighting(false);
+      world.addParticles(wx(x + w / 2), 1.1, wz(y + h / 2), 'smoke', {
+        lifespan: { min: 2200, max: 3600 }, frequency: 260,
+        speed: { min: 0.35, max: 0.6 }, spread: 14, gravityY: 0.5,
+        size: { start: 0.9, end: 2.6 }, alpha: { start: 0.32, end: 0 },
+        maxParticles: 26,
+      });
+    };
+    tub(2.4, 2.6, 4.2, 3.2); tub(8.4, 2.6, 4.2, 3.2); tub(5.6, 6.8, 3.8, 2.8);
+    tub(20.2, 3.4, 4.6, 3.2);
+
+    const bill = (key, x, y, w, h) => {
+      if (!this.textures.exists(key)) return;
+      const b = world.addBillboard(wx(x), 0, wz(y), key);
+      b.setSize(w, h);
+      b.setLighting(false);
+      b.setCastShadow(true);
+    };
+    bill('sauna-door', 15.6, 2.2, 1.7, 2.8);
+    bill('locker', 3, 11.7, 3.4, 1.7); bill('locker', 6, 11.7, 3.4, 1.7); bill('locker', 9, 11.7, 3.4, 1.7);
+    bill('locker', 3, 18.4, 3.4, 1.7); bill('locker', 6, 18.4, 3.4, 1.7);
+    bill('massage-chair', 13, 13.2, 1.5, 2); bill('massage-chair', 15, 13.2, 1.5, 2);
+    bill('massage-chair', 17, 13.2, 1.5, 2);
+    bill('manga-shelf', 21.5, 11.8, 3.6, 2.4); bill('manga-shelf', 24.5, 11.8, 3.6, 2.4);
+    bill('vending-drink', 26.2, 15, 1.2, 1.9); bill('vending-drink', 26.2, 17.2, 1.2, 1.9);
+    bill('getabako', 4, 24.2, 3.6, 1.8); bill('getabako', 7.5, 24.2, 3.6, 1.8);
+    bill('ticket-machine', 11, 24.3, 1.7, 2.3);
+    bill('noren-men', 4.5, 19.9, 2.2, 2.2); bill('noren-women', 8.5, 19.9, 2.2, 2.2);
+    bill('tree', 25.8, 2.4, 2.6, 3.4);
+
+    this.char3dSento = world.addBillboard(wx(14), 0, wz(23.6),
+      this.hasSprites ? 'char-walk' : 'char');
+    if (this.hasSprites) this.char3dSento.setFrame(1);
+    this.char3dSento.setSize(1.4, 2.1);
+    this.char3dSento.setLighting(false);
+    this.char3dSento.setCastShadow(true);
+
+    this.orbitSento = world.createOrbitControl({
+      target: { x: 0, y: 0, z: 0 },
+      minPitch: 0.18, maxPitch: 1.35,
+      minDistance: 18, maxDistance: 110,
+      lerp: 0.16,
+    });
+    this.orbitSento.setRotation(0, 0.68);
+    this.orbitSento.setDistance(62);
+    this.orbitSento.snap();
+    world.setVisible(false);
   }
 
   build3D() {
@@ -835,8 +938,9 @@ class TownScene extends Phaser.Scene {
           -(bw / 2 + 0.22), 0, bw / 2 + 0.22, 0, 0, roofH,
         ], bd + 0.4, null, false);
         const roof = world.addMesh(cx, b.height - 0.02, cz, key);
-        if (this.textures.exists('roof-tex')) {
-          roof.setTexture('roof-tex');
+        const roofKey = b.roofTex && this.textures.exists(b.roofTex) ? b.roofTex : 'roof-tex';
+        if (this.textures.exists(roofKey)) {
+          roof.setTexture(roofKey);
           roof.setTextureRepeat(2.5, 2);
         }
         roof.setTint(b.roof);
@@ -1129,13 +1233,14 @@ class TownScene extends Phaser.Scene {
     this.view = view;
     const inSento = this.area === 'sento';
     this.layer2d.setVisible(view === '2d' && !inSento);
-    this.layerSento.setVisible(inSento);
+    this.layerSento.setVisible(view === '2d' && inSento);
     this.world.setVisible(view === '3d' && !inSento);
+    if (this.worldSento) this.worldSento.setVisible(view === '3d' && inSento);
     document.getElementById('btn2d').classList.toggle('active', view === '2d');
     document.getElementById('btn3d').classList.toggle('active', view === '3d');
-    document.getElementById('btnFollow').hidden = view !== '3d';
+    document.getElementById('btnFollow').hidden = view !== '3d' || this.area === 'sento';
     document.getElementById('hint').textContent = this.area === 'sento'
-      ? 'スーパー銭湯の中（3D内装は準備中）'
+      ? 'スーパー銭湯の中'
       : view === '2d'
         ? 'タップ／スティック／WASDで移動'
         : 'ドラッグで回転・ホイールでズーム／スティック・WASDで移動';
@@ -1217,8 +1322,25 @@ class TownScene extends Phaser.Scene {
     this.char2d.setPosition(this.charPos.x * TILE, this.charPos.y * TILE);
     this.charShadow.setPosition(this.charPos.x * TILE, this.charPos.y * TILE + 2);
     this.char3d.setPosition(wx(this.charPos.x), 0, wz(this.charPos.y));
+    if (this.char3dSento) {
+      this.char3dSento.setPosition(wx(this.charPos.x), 0, wz(this.charPos.y));
+      if (this.hasSprites && this.charFrame !== undefined) this.char3dSento.setFrame(this.charFrame);
+    }
     if (this.follow && this.view === '3d') {
       this.orbit.setTarget(wx(this.charPos.x), 1, wz(this.charPos.y));
+    }
+
+    // sento steam (2D)
+    if (this.steam2d) {
+      for (const st of this.steam2d) {
+        st.phase = (st.phase + dt * 0.14) % 1;
+        const t = st.phase;
+        st.img.setPosition(
+          (st.x + Math.sin(t * 9 + st.x) * 0.35) * TILE,
+          (st.y - t * 1.7) * TILE);
+        st.img.setScale(1.2 + t * 2.2);
+        st.img.setAlpha(0.3 * (1 - t));
+      }
     }
 
     // cars (wrap around the town edges)
