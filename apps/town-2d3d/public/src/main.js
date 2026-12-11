@@ -16,47 +16,71 @@ const POND = { x: 4.5, y: 16, rx: 2.2, ry: 1.35 };
 const FOUNTAIN = { x: 18.5, y: 6.5 };
 const TORII = { x: 10.5, y: 12.6 };
 
-// x, y, w, h in tiles; height in 3D units; wall/roof colors; roof type
+// x, y, w, h in tiles; height in 3D units; wall/roof colors; roof type; optional sign
 const BUILDINGS = [
-  // NW houses
-  { x: 1, y: 1, w: 3, h: 3, height: 3.2, wall: 0xf3e2c7, roof: 0xb5523c, type: 'pyramid' },
-  { x: 5, y: 1, w: 3, h: 3, height: 3.6, wall: 0xe8eef2, roof: 0x3c5a78, type: 'pyramid' },
-  { x: 9, y: 1, w: 3, h: 3, height: 3.2, wall: 0xf7ead9, roof: 0x7a4a2b, type: 'pyramid' },
-  { x: 1, y: 5, w: 3, h: 3, height: 3.4, wall: 0xeef0e2, roof: 0x5d7a3c, type: 'pyramid' },
-  { x: 5, y: 5, w: 3, h: 3, height: 3.2, wall: 0xf6e3e3, roof: 0x94505e, type: 'pyramid' },
-  { x: 9, y: 5, w: 3, h: 3, height: 4.0, wall: 0xfdf6e3, roof: 0x2e7d6b, type: 'flat' },
+  // NW houses (gable roofs)
+  { x: 1, y: 1, w: 3, h: 3, height: 3.2, wall: 0xf3e2c7, roof: 0xb5523c, type: 'gable', chimney: true },
+  { x: 5, y: 1, w: 3, h: 3, height: 3.6, wall: 0xe8eef2, roof: 0x3c5a78, type: 'gable' },
+  { x: 9, y: 1, w: 3, h: 3, height: 3.2, wall: 0xf7ead9, roof: 0x7a4a2b, type: 'gable' },
+  { x: 1, y: 5, w: 3, h: 3, height: 3.4, wall: 0xeef0e2, roof: 0x5d7a3c, type: 'gable' },
+  { x: 5, y: 5, w: 3, h: 3, height: 3.2, wall: 0xf6e3e3, roof: 0x94505e, type: 'gable' },
+  { x: 9, y: 5, w: 3, h: 3, height: 4.0, wall: 0xfdf6e3, roof: 0x2e7d6b, type: 'flat', sign: '本' },
   // NE offices + clock tower on the plaza
   { x: 16, y: 1, w: 4, h: 3, height: 10, wall: 0xcfd8e3, roof: 0x5a6b7d, type: 'flat' },
   { x: 21, y: 1, w: 3, h: 3, height: 13, wall: 0xe3d5c8, roof: 0x6b5a4a, type: 'flat' },
   { x: 25, y: 1, w: 2, h: 3, height: 16, wall: 0xb9c9d9, roof: 0x44586e, type: 'flat' },
-  { x: 22, y: 5, w: 4, h: 3, height: 4.6, wall: 0xf2d8d8, roof: 0xa33e4f, type: 'flat' },
+  { x: 22, y: 5, w: 4, h: 3, height: 4.6, wall: 0xf2d8d8, roof: 0xa33e4f, type: 'flat', sign: 'カフェ' },
   { x: 20, y: 5, w: 1, h: 1, height: 11, wall: 0xe8ddc9, roof: 0x37506b, type: 'pyramid', clock: true },
   // SE shopping street
-  { x: 16, y: 12, w: 3, h: 3, height: 4.2, wall: 0xffe9b8, roof: 0xc96f2e, type: 'flat' },
-  { x: 20, y: 12, w: 3, h: 3, height: 4.8, wall: 0xd9ecd2, roof: 0x4a7d4f, type: 'flat' },
-  { x: 24, y: 12, w: 3, h: 3, height: 4.2, wall: 0xf6d7e8, roof: 0x96517c, type: 'flat' },
+  { x: 16, y: 12, w: 3, h: 3, height: 4.2, wall: 0xffe9b8, roof: 0xc96f2e, type: 'flat', sign: 'パン' },
+  { x: 20, y: 12, w: 3, h: 3, height: 4.8, wall: 0xd9ecd2, roof: 0x4a7d4f, type: 'flat', sign: '花' },
+  { x: 24, y: 12, w: 3, h: 3, height: 4.2, wall: 0xf6d7e8, roof: 0x96517c, type: 'flat', sign: '雑貨' },
   { x: 16, y: 16, w: 4, h: 3, height: 6.4, wall: 0xe8e0f2, roof: 0x5f5391, type: 'flat' },
-  { x: 21, y: 16, w: 3, h: 3, height: 4.0, wall: 0xfdeed3, roof: 0xb5793c, type: 'pyramid' },
+  { x: 21, y: 16, w: 3, h: 3, height: 4.0, wall: 0xfdeed3, roof: 0xb5793c, type: 'gable', sign: '菓子' },
   { x: 25, y: 16, w: 2, h: 3, height: 7.6, wall: 0xd3e6ea, roof: 0x3e6b7a, type: 'flat' },
   // Shrine hall south-center
   { x: 10, y: 14, w: 2, h: 3, height: 3.8, wall: 0xf5efe4, roof: 0x8c3b2e, type: 'pyramid' },
 ];
 
 const TREES = [
-  // park
   [2, 14], [7, 14], [2, 18], [7, 18], [5.6, 13.6], [1.6, 16], [7.6, 16.2],
-  // plaza corners
   [16.6, 5.6], [16.6, 7.6], [20.4, 7.6],
-  // street trees along the main road
   [2.5, 8.5], [6.5, 8.5], [10.5, 8.5], [23.5, 8.5], [26.5, 8.5],
   [2.5, 11.5], [6.5, 11.5], [10.5, 11.5], [17.5, 11.5], [21.5, 11.5], [25.5, 11.5],
-  // NW gardens
   [4.5, 4.5], [8.5, 4.5], [12.5, 2.5], [12.5, 6.5],
 ];
 
 const LAMPS = [
   [4.5, 8.5], [8.5, 11.5], [12.5, 8.5], [15.5, 11.5],
   [19.5, 8.5], [24.5, 11.5], [12.5, 4.5], [15.5, 6.5],
+];
+
+const BENCHES = [
+  [17.2, 5.6, 0], [19.8, 7.5, 1], [2.2, 15.4, 0], [6.8, 15.4, 0], [17.5, 12.4, 0],
+];
+
+const HEDGES = [ // x, y, w, h in tiles
+  [1, 18.72, 8, 0.28], [16, 4.78, 5, 0.22], [9.72, 13, 0.28, 6],
+];
+
+const FLOWERS = [
+  [16.7, 6.6], [20.3, 6.4], [3.2, 13.7], [6.4, 18.3], [12.5, 12.5], [15.5, 12.5],
+];
+
+// Cars drive loops on the roads. Lane offsets keep them on the correct side.
+const CARS = [
+  { color: 0xd64545, path: 'h', lane: 9.5, pos: 3, speed: 3.4, dir: 1 },
+  { color: 0x3e7cb1, path: 'h', lane: 10.5, pos: 22, speed: 3.0, dir: -1 },
+  { color: 0xf2b544, path: 'v', lane: 13.5, pos: 16, speed: 2.8, dir: -1 },
+  { color: 0x7fb069, path: 'v', lane: 14.5, pos: 4, speed: 3.2, dir: 1 },
+];
+
+// NPCs stroll between waypoints (tile coords).
+const NPCS = [
+  { jacket: '#c94f6d', hair: '#2b2b2b', speed: 0.85, wp: [[17.3, 7.6], [19.7, 5.7], [19.7, 7.6], [17.3, 5.7]] },
+  { jacket: '#5b7fb8', hair: '#6b4a2f', speed: 0.75, wp: [[2.2, 15.5], [7.6, 15.5], [7.6, 17.6], [2.2, 17.6]] },
+  { jacket: '#e0a458', hair: '#3a3a3a', speed: 0.95, wp: [[16.6, 15.5], [26.4, 15.5], [26.4, 11.5], [16.6, 11.5]] },
+  { jacket: '#7a9e7e', hair: '#8c8c8c', speed: 0.7, wp: [[2.5, 11.5], [12.5, 11.5], [12.5, 8.5], [2.5, 8.5]] },
 ];
 
 // tile coords -> 3D world coords (town centered on origin)
@@ -83,7 +107,6 @@ function makeGroundCanvas() {
     g.fillRect(tx * TILE, ty * TILE, w * TILE, h * TILE);
   };
 
-  // base grass with subtle checker + noise
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     px(x, y, 1, 1, (x + y) % 2 ? '#79c25f' : '#74ba58');
   }
@@ -92,7 +115,6 @@ function makeGroundCanvas() {
     g.fillRect(rnd() * VIEW_W, rnd() * VIEW_H, 3, 3);
   }
 
-  // park + paths + pond
   px(PARK.x, PARK.y, PARK.w, PARK.h, '#5da84c');
   px(PARK.x, 15, PARK.w, 1, '#e6d7b8');
   px(4, PARK.y, 1, PARK.h, '#e6d7b8');
@@ -103,17 +125,14 @@ function makeGroundCanvas() {
   g.fillStyle = 'rgba(255,255,255,0.35)';
   g.beginPath(); g.ellipse((POND.x - 0.7) * TILE, (POND.y - 0.4) * TILE, 26, 9, -0.4, 0, Math.PI * 2); g.fill();
 
-  // plaza tiles
   for (let y = PLAZA.y; y < PLAZA.y + PLAZA.h; y++) {
     for (let x = PLAZA.x; x < PLAZA.x + PLAZA.w; x++) {
       px(x, y, 1, 1, (x + y) % 2 ? '#e3d5b8' : '#d9c8a6');
     }
   }
 
-  // building plots
   for (const b of BUILDINGS) px(b.x, b.y, b.w, b.h, '#d8cfc0');
 
-  // sidewalks
   px(0, 8, W, 1, '#cfc8bd'); px(0, 11, W, 1, '#cfc8bd');
   px(12, 0, 1, H, '#cfc8bd'); px(15, 0, 1, H, '#cfc8bd');
   g.strokeStyle = 'rgba(0,0,0,0.08)'; g.lineWidth = 1;
@@ -122,14 +141,11 @@ function makeGroundCanvas() {
     g.beginPath(); g.moveTo(x * TILE, 11 * TILE); g.lineTo(x * TILE, 12 * TILE); g.stroke();
   }
 
-  // roads
   px(0, 9, W, 2, '#4a4a52');
   px(13, 0, 2, H, '#4a4a52');
-  // center dashes
   g.fillStyle = '#f7d154';
   for (let x = 0; x < W; x++) if (x < 12 || x > 15) g.fillRect(x * TILE + 6, 10 * TILE - 2, 20, 4);
   for (let y = 0; y < H; y++) if (y < 8 || y > 11) g.fillRect(14 * TILE - 2, y * TILE + 6, 4, 20);
-  // crosswalks around the intersection
   g.fillStyle = 'rgba(255,255,255,0.85)';
   for (let i = 0; i < 4; i++) {
     g.fillRect(12.15 * TILE, (9.15 + i * 0.45) * TILE, 0.7 * TILE, 0.24 * TILE);
@@ -170,21 +186,87 @@ function makeClockCanvas() {
   return c;
 }
 
-function makeCharCanvas() {
+function makeCharCanvas(jacket, hair) {
   const c = document.createElement('canvas');
   c.width = 24; c.height = 36;
   const g = c.getContext('2d');
   const r = (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
-  r(7, 26, 4, 9, '#33415c'); r(13, 26, 4, 9, '#33415c');       // legs
-  r(6, 34, 6, 2, '#22262e'); r(12, 34, 6, 2, '#22262e');       // shoes
-  r(5, 14, 14, 13, '#1f8a8a');                                  // jacket
-  r(10, 14, 4, 13, '#f4f1e6');                                  // shirt
-  r(2, 15, 3, 10, '#1f8a8a'); r(19, 15, 3, 10, '#1f8a8a');     // arms
-  r(2, 25, 3, 3, '#f2c49b'); r(19, 25, 3, 3, '#f2c49b');       // hands
-  r(6, 3, 12, 11, '#f2c49b');                                   // head
-  r(5, 0, 14, 6, '#4a3226');                                    // hair
-  r(5, 5, 2, 6, '#4a3226'); r(17, 5, 2, 6, '#4a3226');
-  r(9, 8, 2, 3, '#26313d'); r(14, 8, 2, 3, '#26313d');         // eyes
+  r(7, 26, 4, 9, '#33415c'); r(13, 26, 4, 9, '#33415c');
+  r(6, 34, 6, 2, '#22262e'); r(12, 34, 6, 2, '#22262e');
+  r(5, 14, 14, 13, jacket);
+  r(10, 14, 4, 13, '#f4f1e6');
+  r(2, 15, 3, 10, jacket); r(19, 15, 3, 10, jacket);
+  r(2, 25, 3, 3, '#f2c49b'); r(19, 25, 3, 3, '#f2c49b');
+  r(6, 3, 12, 11, '#f2c49b');
+  r(5, 0, 14, 6, hair);
+  r(5, 5, 2, 6, hair); r(17, 5, 2, 6, hair);
+  r(9, 8, 2, 3, '#26313d'); r(14, 8, 2, 3, '#26313d');
+  return c;
+}
+
+function makeSkyCanvas() {
+  const c = document.createElement('canvas');
+  c.width = 1024; c.height = 512;
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 0, 512);
+  grad.addColorStop(0, '#5fb2e8');
+  grad.addColorStop(0.45, '#9fd4f0');
+  grad.addColorStop(0.75, '#d8f0fa');
+  grad.addColorStop(1, '#eef8fc');
+  g.fillStyle = grad; g.fillRect(0, 0, 1024, 512);
+  const rnd = mulberry32(99);
+  for (let i = 0; i < 26; i++) {
+    const x = rnd() * 1024, y = 40 + rnd() * 200, s = 30 + rnd() * 70;
+    g.fillStyle = 'rgba(255,255,255,0.75)';
+    for (const [dx, dy, r] of [[0, 0, 0.5], [-0.55, 0.12, 0.36], [0.55, 0.12, 0.38], [0.15, -0.22, 0.34]]) {
+      g.beginPath(); g.ellipse(x + dx * s, y + dy * s, r * s, r * s * 0.55, 0, 0, Math.PI * 2); g.fill();
+    }
+  }
+  const sun = g.createRadialGradient(790, 105, 8, 790, 105, 150);
+  sun.addColorStop(0, 'rgba(255,246,200,0.95)');
+  sun.addColorStop(0.25, 'rgba(255,240,180,0.45)');
+  sun.addColorStop(1, 'rgba(255,240,180,0)');
+  g.fillStyle = sun; g.fillRect(600, 0, 400, 300);
+  return c;
+}
+
+function makeSignCanvas(text, bg) {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 48;
+  const g = c.getContext('2d');
+  g.fillStyle = bg; g.fillRect(0, 0, 128, 48);
+  g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 4;
+  g.strokeRect(4, 4, 120, 40);
+  g.fillStyle = '#ffffff';
+  g.font = 'bold 28px sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, 64, 26);
+  return c;
+}
+
+function makeSoftCanvas(inner, outer) {
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 64;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(32, 32, 2, 32, 32, 30);
+  grad.addColorStop(0, inner);
+  grad.addColorStop(1, outer);
+  g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+  return c;
+}
+
+function makeCarCanvas(colorCss) {
+  const c = document.createElement('canvas');
+  c.width = 30; c.height = 52; // pointing up
+  const g = c.getContext('2d');
+  const r = (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
+  r(2, 6, 5, 10, '#22262e'); r(23, 6, 5, 10, '#22262e');
+  r(2, 36, 5, 10, '#22262e'); r(23, 36, 5, 10, '#22262e');
+  r(4, 2, 22, 48, colorCss);
+  r(6, 12, 18, 10, '#2c3e50');   // windshield
+  r(6, 24, 18, 14, 'rgba(255,255,255,0.28)'); // roof
+  r(6, 40, 18, 6, '#2c3e50');    // rear window
+  r(5, 2, 5, 3, '#fff3c4'); r(20, 2, 5, 3, '#fff3c4');
   return c;
 }
 
@@ -195,15 +277,29 @@ class TownScene extends Phaser.Scene {
     this.textures.addCanvas('ground', makeGroundCanvas());
     this.textures.addCanvas('wall', makeWallCanvas());
     this.textures.addCanvas('clock', makeClockCanvas());
-    this.textures.addCanvas('char', makeCharCanvas());
+    this.textures.addCanvas('sky', makeSkyCanvas());
+    this.textures.addCanvas('char', makeCharCanvas('#1f8a8a', '#4a3226'));
+    this.textures.addCanvas('soft', makeSoftCanvas('rgba(255,255,255,1)', 'rgba(255,255,255,0)'));
+    this.textures.addCanvas('smoke', makeSoftCanvas('rgba(240,240,240,0.85)', 'rgba(240,240,240,0)'));
     const white = document.createElement('canvas');
     white.width = 4; white.height = 4;
     const wg = white.getContext('2d');
     wg.fillStyle = '#ffffff'; wg.fillRect(0, 0, 4, 4);
     this.textures.addCanvas('white', white);
+    const signColors = ['#2e7d6b', '#a33e4f', '#c96f2e', '#4a7d4f', '#96517c', '#b5793c'];
+    BUILDINGS.forEach((b, i) => {
+      if (b.sign) this.textures.addCanvas('sign' + i, makeSignCanvas(b.sign, signColors[i % signColors.length]));
+    });
+    CARS.forEach((car, i) => {
+      const css = '#' + car.color.toString(16).padStart(6, '0');
+      this.textures.addCanvas('car' + i, makeCarCanvas(css));
+    });
+    NPCS.forEach((npc, i) => this.textures.addCanvas('npc' + i, makeCharCanvas(npc.jacket, npc.hair)));
 
     this.charPos = { x: FOUNTAIN.x, y: FOUNTAIN.y + 1.6 };
     this.moveTarget = null;
+    this.cars = CARS.map((c) => ({ ...c }));
+    this.npcs = NPCS.map((n) => ({ ...n, x: n.wp[0][0], y: n.wp[0][1], next: 1 }));
 
     this.build2D();
     this.build3D();
@@ -215,8 +311,7 @@ class TownScene extends Phaser.Scene {
 
   build2D() {
     this.layer2d = this.add.container(0, 0);
-    const ground = this.add.image(0, 0, 'ground').setOrigin(0, 0);
-    this.layer2d.add(ground);
+    this.layer2d.add(this.add.image(0, 0, 'ground').setOrigin(0, 0));
 
     const g = this.add.graphics();
     this.layer2d.add(g);
@@ -226,26 +321,56 @@ class TownScene extends Phaser.Scene {
         Math.min(255, c.red * f), Math.min(255, c.green * f), Math.min(255, c.blue * f));
     };
 
-    // torii (top-down marks)
+    // hedges + flower beds
+    for (const [hx, hy, hw, hh] of HEDGES) {
+      g.fillStyle(0x2e6b34, 1);
+      g.fillRoundedRect(hx * TILE, hy * TILE, hw * TILE, hh * TILE, 5);
+      g.fillStyle(0x43a047, 1);
+      g.fillRoundedRect(hx * TILE, hy * TILE, hw * TILE, hh * TILE * 0.55, 5);
+    }
+    const flowerCols = [0xf48fb1, 0xffd54f, 0xffffff, 0xba68c8];
+    const frnd = mulberry32(31);
+    for (const [fx, fy] of FLOWERS) {
+      g.fillStyle(0x3e7d44, 1);
+      g.fillEllipse(fx * TILE, fy * TILE, 40, 22);
+      for (let i = 0; i < 9; i++) {
+        g.fillStyle(flowerCols[Math.floor(frnd() * 4)], 1);
+        g.fillCircle(fx * TILE + (frnd() - 0.5) * 32, fy * TILE + (frnd() - 0.5) * 14, 3);
+      }
+    }
+    // benches
+    for (const [bx, by, rot] of BENCHES) {
+      g.fillStyle(0x8d6e63, 1);
+      if (rot) g.fillRect(bx * TILE - 4, by * TILE - 14, 8, 28);
+      else g.fillRect(bx * TILE - 14, by * TILE - 4, 28, 8);
+    }
+
+    // torii
     g.fillStyle(0xc73e2c, 1);
     g.fillRect((TORII.x - 0.85) * TILE, (TORII.y - 0.12) * TILE, 1.7 * TILE, 7);
     g.fillRect((TORII.x - 0.62) * TILE, (TORII.y + 0.28) * TILE, 1.24 * TILE, 5);
 
-    for (const b of BUILDINGS) {
+    BUILDINGS.forEach((b, i) => {
       const x = b.x * TILE, y = b.y * TILE, w = b.w * TILE, h = b.h * TILE;
       g.fillStyle(0x000000, 0.20);
       g.fillRect(x + 5, y + 7, w, h);
-      // front wall strip
       g.fillStyle(b.wall, 1);
       g.fillRect(x, y + h - 8, w, 8);
       g.fillStyle(0x2c3e50, 0.85);
-      for (let i = 0; i < b.w * 2; i++) g.fillRect(x + 6 + i * 15, y + h - 6, 7, 5);
-      // roof
+      for (let k = 0; k < b.w * 2; k++) g.fillRect(x + 6 + k * 15, y + h - 6, 7, 5);
       g.fillStyle(b.roof, 1);
       g.fillRect(x - 2, y - 2, w + 4, h - 4);
       g.fillStyle(shade(b.roof, 1.18), 1);
       g.fillRect(x + 4, y + 3, w - 8, h - 14);
-      if (b.type === 'pyramid') {
+      // roof tile lines
+      g.lineStyle(1, shade(b.roof, 0.85), 0.55);
+      for (let ly = y + 10; ly < y + h - 10; ly += 9) {
+        g.beginPath(); g.moveTo(x + 2, ly); g.lineTo(x + w - 2, ly); g.strokePath();
+      }
+      if (b.type === 'gable') {
+        g.lineStyle(3, shade(b.roof, 0.7), 1);
+        g.beginPath(); g.moveTo(x + 2, y + (h - 6) / 2); g.lineTo(x + w - 2, y + (h - 6) / 2); g.strokePath();
+      } else if (b.type === 'pyramid') {
         g.lineStyle(2, shade(b.roof, 0.72), 1);
         g.beginPath();
         g.moveTo(x - 2, y - 2); g.lineTo(x + w / 2, y + (h - 6) / 2);
@@ -257,7 +382,11 @@ class TownScene extends Phaser.Scene {
         g.fillRect(x + w / 2 - 3, y + (h - 6) / 2 - 3, 6, 6);
       } else {
         g.fillStyle(shade(b.roof, 0.8), 1);
-        g.fillRect(x + w * 0.62, y + h * 0.2, 14, 10); // rooftop unit
+        g.fillRect(x + w * 0.62, y + h * 0.2, 14, 10);
+      }
+      if (b.chimney) {
+        g.fillStyle(0x9e6b5a, 1);
+        g.fillRect(x + w * 0.72, y + h * 0.3, 9, 9);
       }
       if (b.clock) {
         g.fillStyle(0xfdfaf0, 1);
@@ -265,7 +394,16 @@ class TownScene extends Phaser.Scene {
         g.lineStyle(2, 0x37506b, 1);
         g.strokeCircle(x + w / 2, y + h / 2 - 2, 9);
       }
-    }
+      if (b.sign) {
+        // striped awning + sign board on the south face
+        for (let s = 0; s < 8; s++) {
+          g.fillStyle(s % 2 ? 0xffffff : b.roof, 1);
+          g.fillRect(x + 4 + s * ((w - 8) / 8), y + h - 2, (w - 8) / 8, 9);
+        }
+        const sign = this.add.image(x + w / 2, y + h + 16, 'sign' + i).setScale(0.42);
+        this.layer2d.add(sign);
+      }
+    });
 
     // fountain
     g.fillStyle(0x9aa5ad, 1);
@@ -274,6 +412,20 @@ class TownScene extends Phaser.Scene {
     g.fillCircle(FOUNTAIN.x * TILE, FOUNTAIN.y * TILE, 20);
     g.fillStyle(0xbfe6f7, 1);
     g.fillCircle(FOUNTAIN.x * TILE, FOUNTAIN.y * TILE, 7);
+
+    // pond sparkles
+    this.sparkles = [];
+    for (let i = 0; i < 6; i++) {
+      const s = this.add.image(
+        (POND.x + (frnd() - 0.5) * 3) * TILE, (POND.y + (frnd() - 0.5) * 1.6) * TILE, 'soft')
+        .setScale(0.35).setAlpha(0.2);
+      this.layer2d.add(s);
+      this.sparkles.push(s);
+      this.tweens.add({
+        targets: s, alpha: 0.85, scale: 0.55,
+        duration: 900 + frnd() * 900, yoyo: true, repeat: -1, delay: frnd() * 1200,
+      });
+    }
 
     // trees
     const rnd = mulberry32(777);
@@ -286,7 +438,6 @@ class TownScene extends Phaser.Scene {
       g.fillStyle(0x66bb6a, 1); g.fillCircle(x + 4, y - 8, 8);
       if (rnd() > 0.6) { g.fillStyle(0xf8bbd0, 1); g.fillCircle(x + 6, y + 3, 4); }
     }
-    // lamps
     for (const [tx, ty] of LAMPS) {
       g.fillStyle(0x37474f, 1); g.fillCircle(tx * TILE, ty * TILE, 3);
       g.fillStyle(0xfff3c4, 1); g.fillCircle(tx * TILE, ty * TILE, 2);
@@ -304,27 +455,57 @@ class TownScene extends Phaser.Scene {
     label(10.5, 18.55, '神社');
     label(21.5, 15.5, '商店街');
 
+    // chimney smoke (2D)
+    const chimneyB = BUILDINGS.find((b) => b.chimney);
+    this.smoke2d = this.add.particles(
+      (chimneyB.x + chimneyB.w * 0.72 + 0.14) * TILE, (chimneyB.y + chimneyB.h * 0.3) * TILE, 'smoke', {
+        lifespan: 2600, frequency: 420, speedY: { min: -16, max: -10 }, speedX: { min: 2, max: 7 },
+        scale: { start: 0.18, end: 0.55 }, alpha: { start: 0.55, end: 0 }, emitting: true,
+      });
+    this.layer2d.add(this.smoke2d);
+
+    // cars + NPCs + player (2D sprites, positions shared with 3D)
+    this.carSprites = this.cars.map((car, i) => {
+      const s = this.add.image(0, 0, 'car' + i).setScale(0.92);
+      this.layer2d.add(s);
+      return s;
+    });
+    this.npcSprites = this.npcs.map((npc, i) => {
+      const shadow = this.add.ellipse(0, 0, 20, 8, 0x000000, 0.2);
+      const s = this.add.image(0, 0, 'npc' + i).setOrigin(0.5, 0.92).setScale(1.05);
+      this.layer2d.add([shadow, s]);
+      return { shadow, s };
+    });
+    this.charShadow = this.add.ellipse(0, 0, 22, 9, 0x000000, 0.22);
     this.char2d = this.add.image(this.charPos.x * TILE, this.charPos.y * TILE, 'char')
       .setOrigin(0.5, 0.92).setScale(1.15);
-    this.layer2d.add(this.char2d);
+    this.layer2d.add([this.charShadow, this.char2d]);
   }
 
   build3D() {
-    const world = this.add.world3D(VIEW_W / 2, VIEW_H / 2, VIEW_W, VIEW_H);
+    // Supersample: render the world at 1.5x and scale down for smooth edges.
+    const world = this.add.world3D(VIEW_W / 2, VIEW_H / 2, VIEW_W * 1.5, VIEW_H * 1.5).setScale(1 / 1.5);
     this.world = world;
-    world.setBackgroundColor(0x9fd4f0);
-    world.setAmbientColor(0x8a97a5);
-    world.setDirectionalLight(-0.45, -1, -0.3, 0xffffff, 0.85);
-    world.setFog(0x9fd4f0, 120, 220);
+    world.setSky('sky');
+    world.setEnvironment('sky');
+    world.setAmbientColor(0x77879a);
+    world.setDirectionalLight(-0.45, -1, -0.3, 0xfff0d8, 1.0);
+    world.setFog(0xcfe8f5, 130, 240);
     world.setShadows(72, 1024, 0.38);
+    world.setGlow(1.2, 1, 0.25);
+    world.setTiledLights();
 
     world.addPlane(0, 0, 0, W * T3, H * T3, 'ground');
 
-    // pond surface
     const pond = world.addCylinder(wx(POND.x), 0.07, wz(POND.y), POND.rx * T3, 0.14, 'white');
-    pond.setTint(0x4aa3d8); pond.setScale(1, 1, POND.ry / POND.rx);
+    pond.setTint(0x4aa3d8); pond.setScale(1, 1, POND.ry / POND.rx); pond.setReflection(0.35);
 
-    for (const b of BUILDINGS) {
+    // reusable lathe geometries: tree trunk, lamp post, fountain basin
+    world.createLathe('trunk', [0, 0, 0.2, 0, 0.13, 0.7, 0.1, 1.25, 0, 1.3], 8);
+    world.createLathe('lampPost', [0, 0, 0.22, 0, 0.22, 0.18, 0.08, 0.3, 0.07, 2.2, 0.16, 2.35, 0, 2.4], 10);
+    world.createLathe('basin', [0, 0, 1.55, 0, 1.7, 0.35, 1.72, 0.62, 1.5, 0.66, 1.42, 0.4, 0.3, 0.34, 0.24, 1.15, 0.42, 1.3, 0.42, 1.48, 0, 1.55], 20);
+
+    BUILDINGS.forEach((b, i) => {
       const cx = wx(b.x + b.w / 2), cz = wz(b.y + b.h / 2);
       const bw = b.w * T3 - 0.18, bd = b.h * T3 - 0.18;
       const body = world.addBox(cx, b.height / 2, cz, bw, b.height, bd, b.clock ? 'clock' : 'wall');
@@ -332,62 +513,190 @@ class TownScene extends Phaser.Scene {
       body.setCastShadow(true);
       if (b.clock) body.setTextureRepeat(1, 1);
       else body.setTextureRepeat(Math.max(1, Math.round(b.w)), Math.max(1, Math.round(b.height / 4)));
-      if (b.type === 'pyramid') {
-        const roofH = Math.min(2.4, 0.9 + Math.min(b.w, b.h) * 0.55);
+
+      if (b.type === 'gable') {
+        const roofH = 1.7;
+        const key = 'gable' + i;
+        world.createExtrude(key, [
+          -(bw / 2 + 0.22), 0, bw / 2 + 0.22, 0, 0, roofH,
+        ], bd + 0.4, null, false);
+        const roof = world.addMesh(cx, b.height - 0.02, cz, key);
+        roof.setTint(b.roof);
+        roof.setCastShadow(true);
+        if (b.chimney) {
+          const ch = world.addBox(cx + bw * 0.24, b.height + roofH * 0.72, cz, 0.55, 1.3, 0.55, 'white');
+          ch.setTint(0x9e6b5a); ch.setCastShadow(true);
+          this.chimneyTop = { x: cx + bw * 0.24, y: b.height + roofH * 0.72 + 0.75, z: cz };
+        }
+      } else if (b.type === 'pyramid') {
+        const roofH = Math.min(2.6, 1.0 + Math.min(b.w, b.h) * 0.6);
         const roof = world.addCone(cx, b.height + roofH / 2, cz, (bw / 2) * Math.SQRT2 + 0.18, roofH, 'white', undefined, 4);
         roof.setTint(b.roof);
         roof.setRotation(0, Math.PI / 4, 0);
         roof.setScale(1, 1, bd / bw);
+        roof.setCastShadow(true);
       } else {
         const slab = world.addBox(cx, b.height + 0.14, cz, bw + 0.28, 0.28, bd + 0.28, 'white');
-        slab.setTint(b.roof);
+        slab.setTint(b.roof); slab.setCastShadow(true);
         const unit = world.addBox(cx + bw * 0.22, b.height + 0.55, cz - bd * 0.18, 1.1, 0.55, 0.9, 'white');
         unit.setTint(0x9aa5ad);
       }
-    }
 
-    // fountain
+      if (b.sign) {
+        // awning + sign decal on the south face
+        const awn = world.addBox(cx, 2.15, cz + bd / 2 + 0.42, bw * 0.82, 0.1, 1.0, 'white');
+        awn.setTint(b.roof);
+        awn.setRotation(0.42, 0, 0);
+        awn.setCastShadow(true);
+        world.addDecal(cx, 3.1, cz + bd / 2 + 0.02, 0, 0, 1, Math.min(3.4, bw * 0.7), 'sign' + i);
+      }
+    });
+
+    // fountain: lathe basin + reflective water + spray particles
     const fx = wx(FOUNTAIN.x), fz = wz(FOUNTAIN.y);
-    const basin = world.addCylinder(fx, 0.3, fz, 1.7, 0.6, 'white'); basin.setTint(0x9aa5ad);
-    const water = world.addCylinder(fx, 0.58, fz, 1.45, 0.12, 'white'); water.setTint(0x4aa3d8);
-    const pillar = world.addCylinder(fx, 1.0, fz, 0.22, 1.4, 'white'); pillar.setTint(0xb8c2ca);
-    const orb = world.addSphere(fx, 1.95, fz, 0.42, 'white'); orb.setTint(0xbfe6f7);
+    const basin = world.addMesh(fx, 0, fz, 'basin');
+    basin.setTint(0xaeb9c2); basin.setCastShadow(true);
+    const water = world.addCylinder(fx, 0.52, fz, 1.42, 0.1, 'white');
+    water.setTint(0x4aa3d8); water.setReflection(0.45);
+    world.addParticles(fx, 1.55, fz, 'soft', {
+      lifespan: { min: 500, max: 950 }, frequency: 24,
+      speed: { min: 1.6, max: 2.6 }, spread: 26, gravityY: -5.5,
+      size: { start: 0.34, end: 0.1 }, alpha: { start: 0.85, end: 0 },
+      tint: 0xd8f2fd, maxParticles: 90,
+    });
 
     // torii
     const tx = wx(TORII.x), tz = wz(TORII.y);
     for (const dx of [-1.5, 1.5]) {
       const post = world.addCylinder(tx + dx, 1.5, tz, 0.2, 3.0, 'white');
-      post.setTint(0xc73e2c);
+      post.setTint(0xc73e2c); post.setCastShadow(true);
     }
-    const beam1 = world.addBox(tx, 3.15, tz, 4.4, 0.34, 0.42, 'white'); beam1.setTint(0xc73e2c);
-    const beam2 = world.addBox(tx, 2.45, tz, 3.6, 0.26, 0.36, 'white'); beam2.setTint(0xc73e2c);
+    const beam1 = world.addBox(tx, 3.15, tz, 4.4, 0.34, 0.42, 'white');
+    beam1.setTint(0xc73e2c); beam1.setCastShadow(true);
+    const beam2 = world.addBox(tx, 2.45, tz, 3.6, 0.26, 0.36, 'white');
+    beam2.setTint(0xc73e2c);
 
-    // trees
+    // hedges, flower beds, benches, rocks
+    for (const [hx, hy, hw, hh] of HEDGES) {
+      const hedge = world.addBox(wx(hx + hw / 2), 0.42, wz(hy + hh / 2), hw * T3, 0.85, hh * T3 + 0.3, 'white');
+      hedge.setTint(0x2e6b34); hedge.setCastShadow(true);
+    }
+    const flowerCols = [0xf48fb1, 0xffd54f, 0xffffff, 0xba68c8];
+    const frnd = mulberry32(31);
+    for (const [fx2, fy2] of FLOWERS) {
+      const bed = world.addCylinder(wx(fx2), 0.16, wz(fy2), 0.85, 0.32, 'white');
+      bed.setTint(0x3e7d44); bed.setScale(1, 1, 0.62);
+      for (let k = 0; k < 7; k++) {
+        const dot = world.addSphere(
+          wx(fx2) + (frnd() - 0.5) * 1.3, 0.42, wz(fy2) + (frnd() - 0.5) * 0.7, 0.13, 'white');
+        dot.setTint(flowerCols[Math.floor(frnd() * 4)]);
+      }
+    }
+    for (const [bx, by, rot] of BENCHES) {
+      const bench = world.addContainer(wx(bx), 0, wz(by));
+      const seat = world.addBox(0, 0.42, 0, 1.7, 0.12, 0.55, 'white'); seat.setTint(0x8d6e63);
+      const back = world.addBox(0, 0.78, 0.26, 1.7, 0.5, 0.1, 'white'); back.setTint(0x8d6e63);
+      bench.add([seat, back]);
+      if (rot) bench.rotationY = Math.PI / 2;
+    }
+    for (const [rx, ry, s] of [[6.9, 17.2, 0.55], [1.9, 14.1, 0.4], [8.2, 18.4, 0.7]]) {
+      const rock = world.addMesh(wx(rx), s * 0.45, wz(ry), 'sphere7flat');
+      rock.setTint(0x9aa5ad);
+      rock.setScale(s * 1.5, s, s * 1.2);
+      rock.rotationY = rx;
+      rock.setCastShadow(true);
+    }
+
+    // trees: lathe trunks + flat-shaded low-poly crowns
     const greens = [0x2e7d32, 0x43a047, 0x388e3c, 0x558b2f];
     const rnd = mulberry32(4242);
     for (const [ttx, tty] of TREES) {
       const x = wx(ttx), z = wz(tty);
-      const trunk = world.addCylinder(x, 0.55, z, 0.16, 1.1, 'white');
+      const trunk = world.addMesh(x, 0, z, 'trunk');
       trunk.setTint(0x6d4c41);
-      const crown = world.addSphere(x, 1.95, z, 1.05, 'white');
+      const crown = world.addMesh(x, 2.05, z, 'sphere8flat');
       crown.setTint(greens[Math.floor(rnd() * greens.length)]);
+      crown.setScale(1.15, 1.3, 1.15);
       crown.setCastShadow(true);
-      const crown2 = world.addSphere(x + 0.45, 2.55, z - 0.3, 0.68, 'white');
+      const crown2 = world.addMesh(x + 0.5, 2.8, z - 0.3, 'sphere7flat');
       crown2.setTint(greens[Math.floor(rnd() * greens.length)]);
+      crown2.setScale(0.75, 0.85, 0.75);
     }
 
-    // lamps
+    // lamps: lathe posts, glowing heads, real point lights (tiled)
     for (const [ltx, lty] of LAMPS) {
-      const pole = world.addCylinder(wx(ltx), 1.15, wz(lty), 0.08, 2.3, 'white');
-      pole.setTint(0x37474f);
-      const head = world.addSphere(wx(ltx), 2.45, wz(lty), 0.26, 'white');
+      const post = world.addMesh(wx(ltx), 0, wz(lty), 'lampPost');
+      post.setTint(0x37474f);
+      const head = world.addSphere(wx(ltx), 2.62, wz(lty), 0.27, 'white');
       head.setTint(0xfff3c4);
+      head.setLighting(false);
+      head.setGlow(0.9);
+      world.addLight(wx(ltx), 2.6, wz(lty), 7, 0xffd9a0, 0.55);
     }
 
-    // character billboard
-    this.char3d = world.addBillboard(wx(this.charPos.x), 1.0, wz(this.charPos.y), 'char');
+    // drifting clouds
+    this.clouds = [];
+    const crnd = mulberry32(2024);
+    for (let i = 0; i < 6; i++) {
+      const cloud = world.addContainer(-46 + crnd() * 92, 29 + crnd() * 7, -36 + crnd() * 72);
+      const puffs = 3 + Math.floor(crnd() * 3);
+      for (let p = 0; p < puffs; p++) {
+        const puff = world.addSphere((p - puffs / 2) * 1.9, crnd() * 0.7, (crnd() - 0.5) * 2.0, 1.5 + crnd() * 1.0, 'white');
+        puff.setTint(0xffffff);
+        puff.setScale(1.25, 0.55, 1);
+        puff.setLighting(false);
+        puff.setAlpha(0.85);
+        cloud.add(puff);
+      }
+      this.clouds.push(cloud);
+    }
+
+    // chimney smoke (3D)
+    if (this.chimneyTop) {
+      world.addParticles(this.chimneyTop.x, this.chimneyTop.y, this.chimneyTop.z, 'smoke', {
+        lifespan: { min: 1800, max: 3000 }, frequency: 380,
+        speed: { min: 0.7, max: 1.1 }, spread: 12, gravityY: 0.55,
+        size: { start: 0.5, end: 1.7 }, alpha: { start: 0.5, end: 0 },
+        maxParticles: 24,
+      });
+    }
+
+    // cars: container models built from shapes
+    this.carMeshes = this.cars.map((car) => {
+      const model = world.addContainer(0, 0, 0);
+      const body = world.addBox(0, 0.52, 0, 1.55, 0.62, 3.1, 'white');
+      body.setTint(car.color); body.setCastShadow(true);
+      const cabin = world.addBox(0, 1.02, 0.18, 1.32, 0.55, 1.55, 'white');
+      cabin.setTint(0x2c3e50); cabin.setReflection(0.25);
+      model.add([body, cabin]);
+      const wheels = [];
+      for (const [ox, oz] of [[-0.78, -1.02], [0.78, -1.02], [-0.78, 1.02], [0.78, 1.02]]) {
+        const holder = world.addContainer(ox, 0.34, oz);
+        const wheel = world.addCylinder(0, 0, 0, 0.34, 0.26, 'white', undefined, 12);
+        wheel.setRotation(0, 0, Math.PI / 2);
+        wheel.setTint(0x22262e);
+        holder.add(wheel);
+        model.add(holder);
+        wheels.push(holder);
+      }
+      const lightL = world.addBox(-0.48, 0.55, -1.56, 0.34, 0.18, 0.06, 'white');
+      lightL.setTint(0xfff3c4); lightL.setLighting(false); lightL.setGlow(0.7);
+      const lightR = world.addBox(0.48, 0.55, -1.56, 0.34, 0.18, 0.06, 'white');
+      lightR.setTint(0xfff3c4); lightR.setLighting(false); lightR.setGlow(0.7);
+      model.add([lightL, lightR]);
+      return { model, wheels };
+    });
+
+    // NPC billboards + player billboard
+    this.npcMeshes = this.npcs.map((npc, i) => {
+      const b = world.addBillboard(wx(npc.x), 0, wz(npc.y), 'npc' + i);
+      b.setSize(1.05, 1.58);
+      b.setCastShadow(true);
+      return b;
+    });
+    this.char3d = world.addBillboard(wx(this.charPos.x), 0, wz(this.charPos.y), 'char');
     this.char3d.setSize(1.15, 1.72);
-    this.char3d.setOrigin(0.5, 0.92);
+    this.char3d.setCastShadow(true);
 
     world.camera.setPosition(20, 30, 34);
     world.camera.lookAt(0, 0, 0);
@@ -395,6 +704,7 @@ class TownScene extends Phaser.Scene {
       target: { x: 0, y: 0, z: 0 },
       minPitch: 0.18, maxPitch: 1.35,
       minDistance: 20, maxDistance: 110,
+      lerp: 0.16,
     });
   }
 
@@ -435,7 +745,9 @@ class TownScene extends Phaser.Scene {
 
   update(_time, delta) {
     const dt = Math.min(delta, 50) / 1000;
-    const speed = 4.2; // tiles per second
+
+    // player
+    const speed = 4.2;
     let vx = 0, vy = 0;
     const k = this.keys;
     if (k.A.isDown || k.LEFT.isDown) vx -= 1;
@@ -460,9 +772,52 @@ class TownScene extends Phaser.Scene {
     }
     if (vx && !this.collides(this.charPos.x + vx, this.charPos.y)) this.charPos.x += vx;
     if (vy && !this.collides(this.charPos.x, this.charPos.y + vy)) this.charPos.y += vy;
-
     this.char2d.setPosition(this.charPos.x * TILE, this.charPos.y * TILE);
-    this.char3d.setPosition(wx(this.charPos.x), 1.0, wz(this.charPos.y));
+    this.charShadow.setPosition(this.charPos.x * TILE, this.charPos.y * TILE + 2);
+    this.char3d.setPosition(wx(this.charPos.x), 0, wz(this.charPos.y));
+
+    // cars (wrap around the town edges)
+    this.cars.forEach((car, i) => {
+      car.pos += car.dir * car.speed * dt;
+      const span = car.path === 'h' ? W + 4 : H + 4;
+      if (car.pos > span - 2) car.pos = -2;
+      if (car.pos < -2) car.pos = span - 2;
+      const tx = car.path === 'h' ? car.pos : car.lane;
+      const ty = car.path === 'h' ? car.lane : car.pos;
+      const sprite = this.carSprites[i];
+      sprite.setPosition(tx * TILE, ty * TILE);
+      sprite.setRotation(car.path === 'h'
+        ? (car.dir > 0 ? Math.PI / 2 : -Math.PI / 2)
+        : (car.dir > 0 ? Math.PI : 0));
+      const { model, wheels } = this.carMeshes[i];
+      model.setPosition(wx(tx), 0, wz(ty));
+      model.rotationY = car.path === 'h'
+        ? (car.dir > 0 ? -Math.PI / 2 : Math.PI / 2)
+        : (car.dir > 0 ? Math.PI : 0);
+      for (const wheel of wheels) wheel.rotationX -= car.speed * T3 * dt / 0.34;
+    });
+
+    // NPCs stroll between waypoints
+    this.npcs.forEach((npc, i) => {
+      const [tx, ty] = npc.wp[npc.next];
+      const dx = tx - npc.x, dy = ty - npc.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 0.15) npc.next = (npc.next + 1) % npc.wp.length;
+      else {
+        npc.x += (dx / dist) * npc.speed * dt;
+        npc.y += (dy / dist) * npc.speed * dt;
+      }
+      const bob = Math.abs(Math.sin(_time / 160 + i * 1.7)) * 3;
+      this.npcSprites[i].s.setPosition(npc.x * TILE, npc.y * TILE - bob);
+      this.npcSprites[i].shadow.setPosition(npc.x * TILE, npc.y * TILE + 2);
+      this.npcMeshes[i].setPosition(wx(npc.x), bob / TILE * T3 * 0.5, wz(npc.y));
+    });
+
+    // clouds drift
+    for (const cloud of this.clouds) {
+      cloud.x += dt * 0.55;
+      if (cloud.x > 58) cloud.x = -58;
+    }
   }
 }
 
@@ -473,6 +828,7 @@ new Phaser.Game({
   height: VIEW_H,
   backgroundColor: '#9fd4f0',
   pixelArt: true,
+  render: { mipmapFilter: 'LINEAR_MIPMAP_LINEAR' },
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   scene: [TownScene],
 });
