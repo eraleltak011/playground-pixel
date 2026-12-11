@@ -428,7 +428,7 @@ class TownScene extends Phaser.Scene {
     });
     NPCS.forEach((npc, i) => this.textures.addCanvas('npc' + i, makeCharCanvas(npc.jacket, npc.hair)));
 
-    this.charPos = { x: FOUNTAIN.x, y: FOUNTAIN.y + 1.6 };
+    this.charPos = { x: parseFloat(new URLSearchParams(location.search).get('x')) || FOUNTAIN.x, y: parseFloat(new URLSearchParams(location.search).get('y')) || FOUNTAIN.y + 1.6 };
     this.moveTarget = null;
     this.cars = CARS.map((c) => ({ ...c }));
     this.npcs = NPCS.map((n, i) => ({ ...n, x: n.wp[0][0], y: n.wp[0][1], next: 1, wait: i * 0.7, dir: 'down' }));
@@ -443,7 +443,7 @@ class TownScene extends Phaser.Scene {
     // day/night cycle: 1 game hour per 20 real seconds
     const params = new URLSearchParams(location.search);
     this.timeOfDay = parseFloat(params.get('time') || '10');
-    this.nightOverlay = this.add.rectangle(0, 0, VIEW_W, VIEW_H, 0x141e46, 0)
+    this.nightOverlay = this.add.rectangle(VIEW_W/2, VIEW_H/2, VIEW_W, VIEW_H, 0x141e46, 0).setScrollFactor(0)
       .setOrigin(0, 0).setDepth(9000);
     this.lampGlows = LAMPS.map(([lx, ly]) => {
       const glow = this.add.image(lx * TILE, (ly - 0.55) * TILE, 'soft')
@@ -451,6 +451,9 @@ class TownScene extends Phaser.Scene {
       return glow;
     });
     if (params.get('area') === 'sento') this.enterSento();
+    this.camMode = params.get('cam') === 'full' ? 'full' : 'walk';
+    this.cameras.main.setBounds(0, 0, VIEW_W, VIEW_H);
+    this.applyCamera();
     this.setView(params.get('view') === '3d' ? '3d' : '2d');
   }
 
@@ -515,24 +518,26 @@ class TownScene extends Phaser.Scene {
 
     BUILDINGS.forEach((b, i) => {
       const x = b.x * TILE, y = b.y * TILE, w = b.w * TILE, h = b.h * TILE;
-      g.fillStyle(0x000000, 0.20);
-      g.fillRect(x + 5, y + 7, w, h);
+      const hasFacade = !!this.facadeKeys[i];
+      const roofH = hasFacade ? h * 0.46 : h - 4;
+      g.fillStyle(0x000000, 0.22);
+      g.fillEllipse(x + w / 2 + 4, y + h + 4, w * 1.04, 16);
       g.fillStyle(b.wall, 1);
       g.fillRect(x, y + h - 8, w, 8);
       g.fillStyle(0x2c3e50, 0.85);
       for (let k = 0; k < b.w * 2; k++) g.fillRect(x + 6 + k * 15, y + h - 6, 7, 5);
       g.fillStyle(b.roof, 1);
-      g.fillRect(x - 2, y - 2, w + 4, h - 4);
+      g.fillRect(x - 2, y - 2, w + 4, roofH);
       g.fillStyle(shade(b.roof, 1.18), 1);
-      g.fillRect(x + 4, y + 3, w - 8, h - 14);
+      g.fillRect(x + 4, y + 3, w - 8, Math.max(4, roofH - 10));
       // roof tile lines
       g.lineStyle(1, shade(b.roof, 0.85), 0.55);
-      for (let ly = y + 10; ly < y + h - 10; ly += 9) {
+      for (let ly = y + 10; ly < y + roofH - 4; ly += 9) {
         g.beginPath(); g.moveTo(x + 2, ly); g.lineTo(x + w - 2, ly); g.strokePath();
       }
       if (b.type === 'gable') {
         g.lineStyle(3, shade(b.roof, 0.7), 1);
-        g.beginPath(); g.moveTo(x + 2, y + (h - 6) / 2); g.lineTo(x + w - 2, y + (h - 6) / 2); g.strokePath();
+        g.beginPath(); g.moveTo(x + 2, y + roofH / 2); g.lineTo(x + w - 2, y + roofH / 2); g.strokePath();
       } else if (b.type === 'pyramid') {
         g.lineStyle(2, shade(b.roof, 0.72), 1);
         g.beginPath();
@@ -560,7 +565,7 @@ class TownScene extends Phaser.Scene {
       const facadeKey = this.facadeKeys[i];
       if (facadeKey) {
         const fw = b.sento ? Math.min(w, 190) : w;
-        const fh = b.sento ? fw * 96 / 256 : fw / 3;
+        const fh = b.sento ? fw * 0.42 : fw * 0.60;
         const facade = this.add.image(x + w / 2, y + h + 2, facadeKey)
           .setOrigin(0.5, 1).setDisplaySize(fw, fh);
         facade.depth = y + h;
@@ -1215,6 +1220,10 @@ class TownScene extends Phaser.Scene {
     });
     document.getElementById('btn2d').addEventListener('click', () => this.setView('2d'));
     document.getElementById('btn3d').addEventListener('click', () => this.setView('3d'));
+    document.getElementById('btnCam').addEventListener('click', () => {
+      this.camMode = this.camMode === 'walk' ? 'full' : 'walk';
+      this.applyCamera();
+    });
     this.follow = false;
     const btnFollow = document.getElementById('btnFollow');
     btnFollow.addEventListener('click', () => {
@@ -1262,6 +1271,17 @@ class TownScene extends Phaser.Scene {
     stick.addEventListener('pointercancel', stickEnd);
   }
 
+  applyCamera() {
+    const cam = this.cameras.main;
+    if (this.view === '3d') { cam.stopFollow(); cam.setZoom(1); cam.setScroll(0, 0); return; }
+    if (this.camMode === 'walk' && this.char2d) {
+      cam.setZoom(2.4);
+      cam.startFollow(this.char2d, true, 0.12, 0.12);
+    } else { cam.stopFollow(); cam.setZoom(1); cam.setScroll(0, 0); }
+    const b = document.getElementById('btnCam');
+    if (b) b.textContent = this.camMode === 'walk' ? '全景' : '散策';
+  }
+
   setView(view) {
     this.view = view;
     const inSento = this.area === 'sento';
@@ -1272,6 +1292,8 @@ class TownScene extends Phaser.Scene {
     document.getElementById('btn2d').classList.toggle('active', view === '2d');
     document.getElementById('btn3d').classList.toggle('active', view === '3d');
     document.getElementById('btnFollow').hidden = view !== '3d' || this.area === 'sento';
+    document.getElementById('btnCam').hidden = view !== '2d';
+    this.applyCamera();
     document.getElementById('hint').textContent = this.area === 'sento'
       ? 'スーパー銭湯の中'
       : view === '2d'
@@ -1358,7 +1380,7 @@ class TownScene extends Phaser.Scene {
     if (vx && !this.collides(this.charPos.x + vx, this.charPos.y)) this.charPos.x += vx;
     if (vy && !this.collides(this.charPos.x, this.charPos.y + vy)) this.charPos.y += vy;
     if (this.area === 'town'
-      && this.charPos.x > 5.9 && this.charPos.x < 7.1 && this.charPos.y < 25.05) {
+      && this.charPos.x > 5.9 && this.charPos.x < 7.1 && this.charPos.y > 24.2 && this.charPos.y < 25.05) {
       this.enterSento();
     } else if (this.area === 'sento'
       && this.charPos.x > 13 && this.charPos.x < 15 && this.charPos.y > 24.75) {
