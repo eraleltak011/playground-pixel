@@ -102,6 +102,10 @@ const NPCS = [
   { jacket: '#e0a458', hair: '#3a3a3a', speed: 0.95, wp: [[16.6, 15.5], [26.4, 15.5], [26.4, 11.5], [16.6, 11.5]] },
   { jacket: '#7a9e7e', hair: '#8c8c8c', speed: 0.7, wp: [[2.5, 11.5], [12.5, 11.5], [12.5, 8.5], [2.5, 8.5]] },
   { jacket: '#e0a458', hair: '#6b4a2f', speed: 0.8, wp: [[15.5, 6.5], [15.5, 2.5], [12.5, 2.5], [12.5, 8.5]] },
+  // sento regular: home -> sidewalk -> sento entrance, lingers, walks back
+  { jacket: '#8c6bb8', hair: '#d8d8d8', speed: 0.62, wp: [[12.5, 8.5], [12.5, 20.5], [11.5, 25.5], [6.5, 25.5], [11.5, 25.5], [12.5, 20.5]] },
+  // delivery rounds around the shopping street
+  { jacket: '#3a7bd5', hair: '#222222', speed: 1.05, wp: [[15.5, 11.5], [17.5, 15.5], [21.5, 15.5], [25.5, 15.5], [25.5, 11.5]] },
 ];
 
 // tile coords -> 3D world coords (town centered on origin)
@@ -773,6 +777,19 @@ class TownScene extends Phaser.Scene {
     label(4.5, 21.2, '男湯'); label(8.5, 21.2, '女湯');
     label(14, 24.9, '玄関（下で出る）');
 
+    if (this.textures.exists('npc5-walk')) {
+      const regular = this.add.sprite(20 * TILE, 16.2 * TILE, 'npc5-walk', 1)
+        .setOrigin(0.5, 0.92).setScale(1.22);
+      regular.depth = 16.2 * TILE;
+      this.layerSento.add(regular);
+    }
+    if (this.textures.exists('npc1-walk')) {
+      const guest = this.add.sprite(13.2 * TILE, 22.6 * TILE, 'npc1-walk', 1)
+        .setOrigin(0.5, 0.92).setScale(1.22);
+      guest.depth = 22.6 * TILE;
+      this.layerSento.add(guest);
+    }
+
     this.steam2d = [];
     for (const [sx, sy] of [[4.5, 4.2], [10.5, 4.2], [7.5, 8.2], [22.5, 5]]) {
       for (let i = 0; i < 5; i++) {
@@ -879,6 +896,8 @@ class TownScene extends Phaser.Scene {
     bill('ticket-machine', 11, 24.3, 1.7, 2.3);
     bill('noren-men', 4.5, 19.9, 2.2, 2.2); bill('noren-women', 8.5, 19.9, 2.2, 2.2);
     bill('tree', 25.8, 2.4, 2.6, 3.4);
+    bill('npc5-walk', 20, 16.2, 1.4, 2.1);
+    bill('npc1-walk', 13.2, 22.6, 1.4, 2.1);
 
     this.char3dSento = world.addBillboard(wx(14), 0, wz(23.6),
       this.hasSprites ? 'char-walk' : 'char');
