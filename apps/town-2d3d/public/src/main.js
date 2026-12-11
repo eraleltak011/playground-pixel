@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { ASSETS_V2 } from './assets-v2.js';
 
 // ---- Shared town layout (single source of truth for 2D and 3D) ----
 const W = 28;            // tiles
@@ -346,6 +347,8 @@ class TownScene extends Phaser.Scene {
       'massage-chair', 'manga-shelf', 'vending-drink']) {
       this.load.image(key, 'assets/' + key + '.png');
     }
+    // Batch 6: AI-generated V2 shop facades + ground tiles (embedded).
+    for (const [key, uri] of Object.entries(ASSETS_V2)) this.load.image(key, uri);
     // Batch 5 (PR #26): Pixel V2 house facades + roofs.
     for (const key of ['facade-house-showa', 'facade-apartment', 'facade-house-modern',
       'facade-house-shop', 'facade-house-heisei', 'roof-tile', 'roof-slate',
@@ -357,8 +360,10 @@ class TownScene extends Phaser.Scene {
   create() {
     const tileImgs = {};
     for (const name of ['grass', 'road', 'sidewalk', 'plaza', 'path', 'water']) {
-      if (this.textures.exists('tile-' + name)) {
-        tileImgs[name] = this.textures.get('tile-' + name).getSourceImage();
+      const key = this.textures.exists('tile-' + name + '-v2')
+        ? 'tile-' + name + '-v2' : 'tile-' + name;
+      if (this.textures.exists(key)) {
+        tileImgs[name] = this.textures.get(key).getSourceImage();
       }
     }
     this.textures.addCanvas('ground', makeGroundCanvas(tileImgs));
@@ -376,8 +381,8 @@ class TownScene extends Phaser.Scene {
     const signColors = ['#2e7d6b', '#a33e4f', '#c96f2e', '#4a7d4f', '#96517c', '#b5793c'];
     const signAssets = { 'カフェ': 'sign-cafe', 'パン': 'sign-bakery', '花': 'sign-flower', '本': 'sign-book', '雑貨': 'sign-zakka', '菓子': 'sign-kashi', '湯': 'sign-sento' };
     const facadeAssets = {
-      'カフェ': 'facade-cafe', 'パン': 'facade-bakery', '花': 'facade-flower',
-      '本': 'facade-book', '雑貨': 'facade-zakka', '菓子': 'facade-kashi', '湯': 'facade-sento',
+      'カフェ': 'facade-cafe-v2', 'パン': 'facade-bakery-v2', '花': 'facade-flower-v2',
+      '本': 'facade-book-v2', '雑貨': 'facade-zakka-v2', '菓子': 'facade-kashi-v2', '湯': 'facade-sento',
     };
     this.facadeKeys = BUILDINGS.map((b) => {
       const key = b.facade ? b.facade
@@ -561,7 +566,7 @@ class TownScene extends Phaser.Scene {
         facade.depth = y + h;
         this.layer2d.add(facade);
       }
-      if (b.sign) {
+      if (b.sign && !facadeKey?.endsWith('-v2')) {
         if (!facadeKey) {
           // striped awning on the south face
           for (let s = 0; s < 8; s++) {
