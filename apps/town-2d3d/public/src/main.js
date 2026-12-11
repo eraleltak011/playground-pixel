@@ -365,7 +365,7 @@ class TownScene extends Phaser.Scene {
     this.charPos = { x: FOUNTAIN.x, y: FOUNTAIN.y + 1.6 };
     this.moveTarget = null;
     this.cars = CARS.map((c) => ({ ...c }));
-    this.npcs = NPCS.map((n) => ({ ...n, x: n.wp[0][0], y: n.wp[0][1], next: 1 }));
+    this.npcs = NPCS.map((n, i) => ({ ...n, x: n.wp[0][0], y: n.wp[0][1], next: 1, wait: i * 0.7, dir: 'down' }));
 
     this.build2D();
     this.build3D();
@@ -377,9 +377,13 @@ class TownScene extends Phaser.Scene {
 
   build2D() {
     this.layer2d = this.add.container(0, 0);
-    this.layer2d.add(this.add.image(0, 0, 'ground').setOrigin(0, 0));
+    this.sortables = []; // { obj, y } — drawn back-to-front by ground Y
+    const ground = this.add.image(0, 0, 'ground').setOrigin(0, 0);
+    ground.depth = -1000;
+    this.layer2d.add(ground);
 
     const g = this.add.graphics();
+    g.depth = -500;
     this.layer2d.add(g);
     const shade = (color, f) => {
       const c = Phaser.Display.Color.IntegerToColor(color);
@@ -409,6 +413,7 @@ class TownScene extends Phaser.Scene {
       if (this.textures.exists('bench')) {
         const img = this.add.image(bx * TILE, by * TILE, 'bench').setScale(0.85);
         if (rot) img.setRotation(Math.PI / 2);
+        img.depth = by * TILE;
         this.layer2d.add(img);
       } else {
         g.fillStyle(0x8d6e63, 1);
@@ -421,6 +426,7 @@ class TownScene extends Phaser.Scene {
     if (this.textures.exists('torii')) {
       const img = this.add.image(TORII.x * TILE, (TORII.y + 0.55) * TILE, 'torii')
         .setOrigin(0.5, 0.92).setScale(0.72);
+      img.depth = (TORII.y + 0.55) * TILE;
       this.layer2d.add(img);
     } else {
       g.fillStyle(0xc73e2c, 1);
@@ -479,6 +485,7 @@ class TownScene extends Phaser.Scene {
           g.fillRect(x + 4 + s * ((w - 8) / 8), y + h - 2, (w - 8) / 8, 9);
         }
         const sign = this.add.image(x + w / 2, y + h + 16, this.signKeys[i]).setScale(0.42);
+        sign.depth = y + h + 16;
         this.layer2d.add(sign);
       }
     });
@@ -486,6 +493,7 @@ class TownScene extends Phaser.Scene {
     // fountain
     if (this.textures.exists('fountain')) {
       const img = this.add.image(FOUNTAIN.x * TILE, FOUNTAIN.y * TILE, 'fountain').setScale(0.66);
+      img.depth = FOUNTAIN.y * TILE;
       this.layer2d.add(img);
     } else {
       g.fillStyle(0x9aa5ad, 1);
@@ -502,6 +510,7 @@ class TownScene extends Phaser.Scene {
       const s = this.add.image(
         (POND.x + (frnd() - 0.5) * 3) * TILE, (POND.y + (frnd() - 0.5) * 1.6) * TILE, 'soft')
         .setScale(0.35).setAlpha(0.2);
+      s.depth = -400;
       this.layer2d.add(s);
       this.sparkles.push(s);
       this.tweens.add({
@@ -519,6 +528,7 @@ class TownScene extends Phaser.Scene {
       if (this.textures.exists('tree')) {
         const key = this.sakura.has(i) && this.textures.exists('tree-pink') ? 'tree-pink' : 'tree';
         const img = this.add.image(x, y + 14, key).setOrigin(0.5, 0.92).setScale(1.12);
+        img.depth = y + 14;
         this.layer2d.add(img);
       } else {
         g.fillStyle(0x2e7d32, 1); g.fillCircle(x, y, 15);
@@ -531,6 +541,7 @@ class TownScene extends Phaser.Scene {
       if (this.textures.exists('lamp')) {
         const img = this.add.image(tx * TILE, (ty + 0.35) * TILE, 'lamp')
           .setOrigin(0.5, 0.92).setScale(0.58);
+        img.depth = (ty + 0.35) * TILE;
         this.layer2d.add(img);
       } else {
         g.fillStyle(0x37474f, 1); g.fillCircle(tx * TILE, ty * TILE, 3);
@@ -543,6 +554,7 @@ class TownScene extends Phaser.Scene {
         fontFamily: 'sans-serif', fontSize: '13px', color: '#26313d',
         backgroundColor: 'rgba(255,255,255,0.72)', padding: { x: 5, y: 2 },
       }).setOrigin(0.5, 0.5);
+      t.depth = 5000;
       this.layer2d.add(t);
     };
     label(18.5, 4.55, '時計塔広場');
@@ -557,6 +569,7 @@ class TownScene extends Phaser.Scene {
         lifespan: 2600, frequency: 420, speedY: { min: -16, max: -10 }, speedX: { min: 2, max: 7 },
         scale: { start: 0.18, end: 0.55 }, alpha: { start: 0.55, end: 0 }, emitting: true,
       });
+    this.smoke2d.depth = 6000;
     this.layer2d.add(this.smoke2d);
 
     // cars + NPCs + player (2D sprites, positions shared with 3D)
@@ -567,6 +580,7 @@ class TownScene extends Phaser.Scene {
         .setScale(useTruck ? 0.9 : 0.95);
       if (hasCar || useTruck) s.setTint(car.color);
       this.layer2d.add(s);
+      this.sortables.push(s);
       return s;
     });
     this.npcSprites = this.npcs.map((npc, i) => {
@@ -576,6 +590,7 @@ class TownScene extends Phaser.Scene {
         ? this.add.sprite(0, 0, sheet, 1).setOrigin(0.5, 0.92).setScale(1.22)
         : this.add.image(0, 0, 'npc' + i).setOrigin(0.5, 0.92).setScale(1.05);
       this.layer2d.add([shadow, s]);
+      this.sortables.push(s);
       return { shadow, s, sheet };
     });
     this.charShadow = this.add.ellipse(0, 0, 22, 9, 0x000000, 0.22);
@@ -586,6 +601,7 @@ class TownScene extends Phaser.Scene {
         .setOrigin(0.5, 0.92).setScale(1.15);
     this.charDir = 'down';
     this.layer2d.add([this.charShadow, this.char2d]);
+    this.sortables.push(this.char2d);
   }
 
   build3D() {
@@ -915,9 +931,10 @@ class TownScene extends Phaser.Scene {
         vy = (dy / dist) * step;
       }
     }
+    const prevX = this.charPos.x, prevY = this.charPos.y;
     if (vx && !this.collides(this.charPos.x + vx, this.charPos.y)) this.charPos.x += vx;
     if (vy && !this.collides(this.charPos.x, this.charPos.y + vy)) this.charPos.y += vy;
-    const moving = Math.abs(vx) + Math.abs(vy) > 0.0001;
+    const moving = Math.abs(this.charPos.x - prevX) + Math.abs(this.charPos.y - prevY) > 0.0001;
     if (moving) {
       this.charDir = Math.abs(vx) > Math.abs(vy)
         ? (vx > 0 ? 'right' : 'left') : (vy > 0 ? 'down' : 'up');
@@ -959,24 +976,42 @@ class TownScene extends Phaser.Scene {
       const [tx, ty] = npc.wp[npc.next];
       const dx = tx - npc.x, dy = ty - npc.y;
       const dist = Math.hypot(dx, dy);
-      if (dist < 0.15) npc.next = (npc.next + 1) % npc.wp.length;
-      else {
+      let walking = false;
+      if (npc.wait > 0) {
+        npc.wait -= dt;
+      } else if (dist < 0.15) {
+        npc.next = (npc.next + 1) % npc.wp.length;
+        npc.wait = 1.2 + ((i * 37 + npc.next * 13) % 10) / 10 * 2.2; // linger a while
+      } else {
         npc.x += (dx / dist) * npc.speed * dt;
         npc.y += (dy / dist) * npc.speed * dt;
+        npc.dir = Math.abs(dx) > Math.abs(dy)
+          ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+        walking = true;
       }
-      const dir = Math.abs(dx) > Math.abs(dy)
-        ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
       const { s, shadow, sheet } = this.npcSprites[i];
       if (this.hasSprites && s.play) {
-        s.play(sheet + '-' + dir, true);
-        const row = { down: 0, left: 1, right: 2, up: 3 }[dir];
-        const frame = row * 4 + Math.floor(_time / 140 + i) % 4;
-        if (frame !== npc.frame) { npc.frame = frame; this.npcMeshes[i].setFrame(frame); }
+        const row = { down: 0, left: 1, right: 2, up: 3 }[npc.dir];
+        if (walking) {
+          s.play(sheet + '-' + npc.dir, true);
+          const frame = row * 4 + Math.floor(_time / 140 + i) % 4;
+          if (frame !== npc.frame) { npc.frame = frame; this.npcMeshes[i].setFrame(frame); }
+        } else {
+          s.stop();
+          s.setFrame(row * 4 + 1);
+          if (npc.frame !== row * 4 + 1) { npc.frame = row * 4 + 1; this.npcMeshes[i].setFrame(npc.frame); }
+        }
       }
       s.setPosition(npc.x * TILE, npc.y * TILE);
       shadow.setPosition(npc.x * TILE, npc.y * TILE + 2);
       this.npcMeshes[i].setPosition(wx(npc.x), 0, wz(npc.y));
     });
+
+    // back-to-front draw order by ground Y (2D)
+    for (const obj of this.sortables) obj.depth = obj.y;
+    this.charShadow.depth = this.char2d.y - 0.5;
+    this.npcSprites.forEach(({ s, shadow }) => { shadow.depth = s.y - 0.5; });
+    this.layer2d.sort('depth');
 
     // clouds drift
     for (const cloud of this.clouds) {
