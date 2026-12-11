@@ -879,6 +879,51 @@ class TownScene extends Phaser.Scene {
     });
     document.getElementById('btn2d').addEventListener('click', () => this.setView('2d'));
     document.getElementById('btn3d').addEventListener('click', () => this.setView('3d'));
+    this.follow = false;
+    const btnFollow = document.getElementById('btnFollow');
+    btnFollow.addEventListener('click', () => {
+      this.follow = !this.follow;
+      btnFollow.classList.toggle('active', this.follow);
+      btnFollow.textContent = this.follow ? '箱庭' : '追従';
+      if (this.follow) this.orbit.setDistance(26);
+      else { this.orbit.setTarget(0, 0, 0); this.orbit.setDistance(52); }
+    });
+
+    // Virtual joystick (touch / mouse drag), works in both views.
+    this.stickVec = { x: 0, y: 0 };
+    const stick = document.getElementById('stick');
+    const knob = document.getElementById('stickKnob');
+    let stickId = null;
+    const setKnob = (dx, dy) => {
+      knob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+    };
+    const stickMove = (e) => {
+      const r = stick.getBoundingClientRect();
+      let dx = e.clientX - (r.left + r.width / 2);
+      let dy = e.clientY - (r.top + r.height / 2);
+      const len = Math.hypot(dx, dy), max = 38;
+      if (len > max) { dx = dx / len * max; dy = dy / len * max; }
+      setKnob(dx, dy);
+      this.stickVec.x = dx / max;
+      this.stickVec.y = dy / max;
+      this.moveTarget = null;
+    };
+    stick.addEventListener('pointerdown', (e) => {
+      stickId = e.pointerId;
+      stick.setPointerCapture(stickId);
+      stickMove(e);
+    });
+    stick.addEventListener('pointermove', (e) => {
+      if (e.pointerId === stickId) stickMove(e);
+    });
+    const stickEnd = (e) => {
+      if (e.pointerId !== stickId) return;
+      stickId = null;
+      this.stickVec.x = 0; this.stickVec.y = 0;
+      setKnob(0, 0);
+    };
+    stick.addEventListener('pointerup', stickEnd);
+    stick.addEventListener('pointercancel', stickEnd);
   }
 
   setView(view) {
@@ -887,9 +932,10 @@ class TownScene extends Phaser.Scene {
     this.world.setVisible(view === '3d');
     document.getElementById('btn2d').classList.toggle('active', view === '2d');
     document.getElementById('btn3d').classList.toggle('active', view === '3d');
+    document.getElementById('btnFollow').hidden = view !== '3d';
     document.getElementById('hint').textContent = view === '2d'
-      ? 'タップ／WASD・矢印キーで移動'
-      : 'ドラッグで回転・ホイールでズーム／WASDで移動';
+      ? 'タップ／スティック／WASDで移動'
+      : 'ドラッグで回転・ホイールでズーム／スティック・WASDで移動';
   }
 
   collides(x, y) {
@@ -915,6 +961,10 @@ class TownScene extends Phaser.Scene {
     if (k.D.isDown || k.RIGHT.isDown) vx += 1;
     if (k.W.isDown || k.UP.isDown) vy -= 1;
     if (k.S.isDown || k.DOWN.isDown) vy += 1;
+    if (this.stickVec && (Math.abs(this.stickVec.x) > 0.12 || Math.abs(this.stickVec.y) > 0.12)) {
+      vx += this.stickVec.x;
+      vy += this.stickVec.y;
+    }
     if (vx || vy) {
       this.moveTarget = null;
       const len = Math.hypot(vx, vy);
@@ -949,6 +999,9 @@ class TownScene extends Phaser.Scene {
     this.char2d.setPosition(this.charPos.x * TILE, this.charPos.y * TILE);
     this.charShadow.setPosition(this.charPos.x * TILE, this.charPos.y * TILE + 2);
     this.char3d.setPosition(wx(this.charPos.x), 0, wz(this.charPos.y));
+    if (this.follow && this.view === '3d') {
+      this.orbit.setTarget(wx(this.charPos.x), 1, wz(this.charPos.y));
+    }
 
     // cars (wrap around the town edges)
     this.cars.forEach((car, i) => {
