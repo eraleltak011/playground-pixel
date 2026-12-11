@@ -38,3 +38,5 @@ html, body {
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
+
+#clock { font-size: 14px; font-weight: 700; color: #f2d38a; min-width: 52px; }

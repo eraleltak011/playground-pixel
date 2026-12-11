@@ -431,7 +431,16 @@ class TownScene extends Phaser.Scene {
     this.buildSento3D();
     this.bindInput();
 
+    // day/night cycle: 1 game hour per 20 real seconds
     const params = new URLSearchParams(location.search);
+    this.timeOfDay = parseFloat(params.get('time') || '10');
+    this.nightOverlay = this.add.rectangle(0, 0, VIEW_W, VIEW_H, 0x141e46, 0)
+      .setOrigin(0, 0).setDepth(9000);
+    this.lampGlows = LAMPS.map(([lx, ly]) => {
+      const glow = this.add.image(lx * TILE, (ly - 0.55) * TILE, 'soft')
+        .setScale(3.2).setTint(0xffd98a).setAlpha(0).setDepth(9100);
+      return glow;
+    });
     if (params.get('area') === 'sento') this.enterSento();
     this.setView(params.get('view') === '3d' ? '3d' : '2d');
   }
@@ -1269,6 +1278,30 @@ class TownScene extends Phaser.Scene {
   update(_time, delta) {
     const dt = Math.min(delta, 50) / 1000;
 
+    // clock + lighting
+    this.timeOfDay = (this.timeOfDay + dt / 20) % 24;
+    const h = this.timeOfDay;
+    const darkness = h < 5 ? 1 : h < 7 ? 1 - (h - 5) / 2
+      : h < 17 ? 0 : h < 19.5 ? (h - 17) / 2.5 : 1;
+    const dusk = Math.max(0, 1 - Math.abs(h - 18.2) / 1.4);
+    const overlayAlpha = (darkness * 0.42 + dusk * 0.1) * (this.area === 'sento' ? 0.3 : 1);
+    this.nightOverlay.setFillStyle(dusk > darkness ? 0x8a4a2a : 0x141e46, overlayAlpha);
+    for (const glow of this.lampGlows) {
+      glow.setAlpha(darkness * 0.55);
+      glow.setVisible(this.area === 'town' && this.view === '2d');
+    }
+    if (!this.clockEl) this.clockEl = document.getElementById('clock');
+    const hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
+    const label = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+    if (this.clockEl.textContent !== label) this.clockEl.textContent = label;
+    if (Math.abs(darkness - (this.lastDarkness ?? -1)) > 0.04) {
+      this.lastDarkness = darkness;
+      const amb = Phaser.Display.Color.Interpolate.ColorWithColor(
+        Phaser.Display.Color.IntegerToColor(0x77879a),
+        Phaser.Display.Color.IntegerToColor(0x2a3450), 100, darkness * 100);
+      this.world.setAmbientColor(Phaser.Display.Color.GetColor(amb.red, amb.green, amb.blue));
+    }
+
     // player
     const speed = 4.2;
     let vx = 0, vy = 0;
@@ -1365,8 +1398,10 @@ class TownScene extends Phaser.Scene {
     });
 
     // NPCs stroll between waypoints
+    const nightTime = h >= 21.5 || h < 5.5;
     this.npcs.forEach((npc, i) => {
-      const [tx, ty] = npc.wp[npc.next];
+      const home = [[2.5, 4.4], [6.5, 4.4], [10.5, 4.4], [2.5, 8.4], [6.5, 8.4]][i % 5];
+      const [tx, ty] = nightTime ? home : npc.wp[npc.next];
       const dx = tx - npc.x, dy = ty - npc.y;
       const dist = Math.hypot(dx, dy);
       let walking = false;
