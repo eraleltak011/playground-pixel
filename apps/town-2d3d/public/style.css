@@ -23,3 +23,18 @@ html, body {
 #game { position: fixed; inset: 0; }
 #game canvas { display: block; margin: 0 auto; }
 @media (max-width: 560px) { #hint { display: none; } }
+
+#stick {
+  position: fixed; left: 22px; bottom: 26px; z-index: 10;
+  width: 112px; height: 112px; border-radius: 50%;
+  background: rgba(255,255,255,0.14);
+  border: 2px solid rgba(255,255,255,0.35);
+  touch-action: none; user-select: none; -webkit-user-select: none;
+}
+#stickKnob {
+  position: absolute; left: 50%; top: 50%;
+  width: 48px; height: 48px; border-radius: 50%;
+  background: rgba(255,255,255,0.75);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
