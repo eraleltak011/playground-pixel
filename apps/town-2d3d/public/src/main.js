@@ -63,6 +63,21 @@ const HEDGES = [ // x, y, w, h in tiles
   [1, 18.72, 8, 0.28], [16, 4.78, 5, 0.22], [9.72, 13, 0.28, 6],
 ];
 
+// Batch-3 props: [key, tileX, tileY, scale2d, billboardW, billboardH]
+const PROPS = [
+  ['vending', 15.6, 11.6, 0.8, 1.1, 1.65], ['vending', 23.6, 15.6, 0.8, 1.1, 1.65],
+  ['bicycle', 17.2, 11.6, 0.85, 1.3, 0.87], ['bicycle', 3.2, 12.6, 0.85, 1.3, 0.87],
+  ['utility-pole', 12.5, 11.5, 0.62, 1.2, 3.6], ['utility-pole', 15.5, 8.5, 0.62, 1.2, 3.6],
+  ['utility-pole', 0.7, 8.5, 0.62, 1.2, 3.6], ['utility-pole', 27.3, 11.5, 0.62, 1.2, 3.6],
+  ['planter', 16.4, 8.6, 0.85, 0.9, 0.9], ['planter', 20.6, 8.6, 0.85, 0.9, 0.9],
+  ['planter', 18.5, 15.6, 0.85, 0.9, 0.9],
+  ['trash-bin', 16.4, 5.4, 0.8, 0.7, 0.93], ['trash-bin', 12.6, 11.6, 0.8, 0.7, 0.93],
+  ['ac-unit', 4.3, 3.6, 0.85, 1.1, 0.88], ['ac-unit', 8.3, 7.6, 0.85, 1.1, 0.88],
+  ['ac-unit', 23.3, 14.6, 0.85, 1.1, 0.88],
+  ['nobori', 16.3, 15.3, 0.62, 0.8, 2.1], ['nobori', 22.3, 8.4, 0.62, 0.8, 2.1],
+];
+const MANHOLES = [[6.5, 9.5], [20.5, 10.5], [13.5, 5.5], [14.5, 16.5]];
+
 const FLOWERS = [
   [16.7, 6.6], [20.3, 6.4], [3.2, 13.7], [6.4, 18.3], [12.5, 12.5], [15.5, 12.5],
 ];
@@ -302,6 +317,13 @@ class TownScene extends Phaser.Scene {
       this.load.image(key, 'assets/' + key + '.png');
     }
     this.load.image('sky-tex', 'assets/sky.png');
+    // Batch 3 (PR #21): shop facades + street props.
+    for (const key of ['facade-cafe', 'facade-bakery', 'facade-flower', 'facade-book',
+      'facade-zakka', 'facade-kashi', 'facade-house', 'facade-shrine',
+      'vending', 'bicycle', 'utility-pole', 'planter', 'trash-bin',
+      'manhole', 'ac-unit', 'nobori']) {
+      this.load.image(key, 'assets/' + key + '.png');
+    }
   }
 
   create() {
@@ -325,6 +347,16 @@ class TownScene extends Phaser.Scene {
     this.textures.addCanvas('white', white);
     const signColors = ['#2e7d6b', '#a33e4f', '#c96f2e', '#4a7d4f', '#96517c', '#b5793c'];
     const signAssets = { 'カフェ': 'sign-cafe', 'パン': 'sign-bakery', '花': 'sign-flower', '本': 'sign-book', '雑貨': 'sign-zakka', '菓子': 'sign-kashi' };
+    const facadeAssets = {
+      'カフェ': 'facade-cafe', 'パン': 'facade-bakery', '花': 'facade-flower',
+      '本': 'facade-book', '雑貨': 'facade-zakka', '菓子': 'facade-kashi',
+    };
+    this.facadeKeys = BUILDINGS.map((b) => {
+      const key = b.sign ? facadeAssets[b.sign]
+        : b.type === 'gable' ? 'facade-house'
+        : (b.x === 10 && b.y === 14) ? 'facade-shrine' : null;
+      return key && this.textures.exists(key) ? key : null;
+    });
     this.signKeys = BUILDINGS.map((b, i) => {
       if (!b.sign) return null;
       const asset = signAssets[b.sign];
@@ -478,14 +510,25 @@ class TownScene extends Phaser.Scene {
         g.lineStyle(2, 0x37506b, 1);
         g.strokeCircle(x + w / 2, y + h / 2 - 2, 9);
       }
+      const facadeKey = this.facadeKeys[i];
+      if (facadeKey) {
+        const fw = w, fh = fw / 3;
+        const facade = this.add.image(x + w / 2, y + h + 2, facadeKey)
+          .setOrigin(0.5, 1).setDisplaySize(fw, fh);
+        facade.depth = y + h;
+        this.layer2d.add(facade);
+      }
       if (b.sign) {
-        // striped awning + sign board on the south face
-        for (let s = 0; s < 8; s++) {
-          g.fillStyle(s % 2 ? 0xffffff : b.roof, 1);
-          g.fillRect(x + 4 + s * ((w - 8) / 8), y + h - 2, (w - 8) / 8, 9);
+        if (!facadeKey) {
+          // striped awning on the south face
+          for (let s = 0; s < 8; s++) {
+            g.fillStyle(s % 2 ? 0xffffff : b.roof, 1);
+            g.fillRect(x + 4 + s * ((w - 8) / 8), y + h - 2, (w - 8) / 8, 9);
+          }
         }
-        const sign = this.add.image(x + w / 2, y + h + 16, this.signKeys[i]).setScale(0.42);
-        sign.depth = y + h + 16;
+        const signY = y + h + (facadeKey ? 14 : 16);
+        const sign = this.add.image(x + w / 2, signY, this.signKeys[i]).setScale(0.42);
+        sign.depth = signY;
         this.layer2d.add(sign);
       }
     });
@@ -547,6 +590,20 @@ class TownScene extends Phaser.Scene {
         g.fillStyle(0x37474f, 1); g.fillCircle(tx * TILE, ty * TILE, 3);
         g.fillStyle(0xfff3c4, 1); g.fillCircle(tx * TILE, ty * TILE, 2);
       }
+    }
+
+    for (const [mx, my] of MANHOLES) {
+      if (!this.textures.exists('manhole')) break;
+      const img = this.add.image(mx * TILE, my * TILE, 'manhole').setScale(0.9);
+      img.depth = -450;
+      this.layer2d.add(img);
+    }
+    for (const [key, tx, ty, scale] of PROPS) {
+      if (!this.textures.exists(key)) continue;
+      const img = this.add.image(tx * TILE, (ty + 0.3) * TILE, key)
+        .setOrigin(0.5, 0.92).setScale(scale);
+      img.depth = (ty + 0.3) * TILE;
+      this.layer2d.add(img);
     }
 
     const label = (x, y, text) => {
@@ -681,6 +738,9 @@ class TownScene extends Phaser.Scene {
         unit.setTint(0x9aa5ad);
       }
 
+      if (this.facadeKeys[i]) {
+        world.addDecal(cx, 1.12, cz + bd / 2 + 0.02, 0, 0, 1, bw * 0.94, this.facadeKeys[i]);
+      }
       if (b.sign) {
         // awning + sign decal on the south face
         const awn = world.addBox(cx, 2.15, cz + bd / 2 + 0.42, bw * 0.82, 0.1, 1.0, 'white');
@@ -769,6 +829,19 @@ class TownScene extends Phaser.Scene {
         crown2.setScale(0.75, 0.85, 0.75);
       }
     });
+
+    // street props as billboards
+    for (const [key, tx, ty, , bw2, bh2] of PROPS) {
+      if (!this.textures.exists(key)) continue;
+      const prop = world.addBillboard(wx(tx), 0, wz(ty), key);
+      prop.setSize(bw2, bh2);
+      prop.setLighting(false);
+      prop.setCastShadow(true);
+    }
+    for (const [mx, my] of MANHOLES) {
+      if (!this.textures.exists('manhole')) break;
+      world.addDecal(wx(mx), 0.03, wz(my), 0, 1, 0, 0.95, 'manhole');
+    }
 
     // lamps: lathe posts, glowing heads, real point lights (tiled)
     for (const [ltx, lty] of LAMPS) {
