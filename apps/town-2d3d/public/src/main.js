@@ -273,6 +273,25 @@ function makeCarCanvas(colorCss) {
 class TownScene extends Phaser.Scene {
   constructor() { super('town'); }
 
+  preload() {
+    // Pixel-art assets (public/assets/, added in PR #16). Every use below
+    // falls back to the procedural canvas version if a file is missing.
+    const sheet = { frameWidth: 24, frameHeight: 36 };
+    this.load.spritesheet('char-walk', 'assets/char-walk.png', sheet);
+    this.load.spritesheet('npc1-walk', 'assets/npc1-walk.png', sheet);
+    this.load.spritesheet('npc2-walk', 'assets/npc2-walk.png', sheet);
+    this.load.spritesheet('npc3-walk', 'assets/npc3-walk.png', sheet);
+    this.load.image('tree', 'assets/tree.png');
+    this.load.image('tree-pink', 'assets/tree-pink.png');
+    this.load.image('car', 'assets/car.png');
+    this.load.image('wall-tex', 'assets/wall.png');
+    this.load.image('roof-tex', 'assets/roof.png');
+    this.load.image('sign-cafe', 'assets/sign-cafe.png');
+    this.load.image('sign-bakery', 'assets/sign-bakery.png');
+    this.load.image('sign-flower', 'assets/sign-flower.png');
+    this.load.image('sign-book', 'assets/sign-book.png');
+  }
+
   create() {
     this.textures.addCanvas('ground', makeGroundCanvas());
     this.textures.addCanvas('wall', makeWallCanvas());
@@ -287,9 +306,36 @@ class TownScene extends Phaser.Scene {
     wg.fillStyle = '#ffffff'; wg.fillRect(0, 0, 4, 4);
     this.textures.addCanvas('white', white);
     const signColors = ['#2e7d6b', '#a33e4f', '#c96f2e', '#4a7d4f', '#96517c', '#b5793c'];
-    BUILDINGS.forEach((b, i) => {
-      if (b.sign) this.textures.addCanvas('sign' + i, makeSignCanvas(b.sign, signColors[i % signColors.length]));
+    const signAssets = { 'カフェ': 'sign-cafe', 'パン': 'sign-bakery', '花': 'sign-flower', '本': 'sign-book' };
+    this.signKeys = BUILDINGS.map((b, i) => {
+      if (!b.sign) return null;
+      const asset = signAssets[b.sign];
+      if (asset && this.textures.exists(asset)) return asset;
+      this.textures.addCanvas('sign' + i, makeSignCanvas(b.sign, signColors[i % signColors.length]));
+      return 'sign' + i;
     });
+
+    // Walk cycles: rows are down / left / right / up, 4 frames each.
+    this.walkSheets = ['char-walk', 'npc1-walk', 'npc2-walk', 'npc3-walk'];
+    this.hasSprites = this.textures.exists('char-walk');
+    if (this.hasSprites) {
+      for (const sheetKey of this.walkSheets) {
+        if (!this.textures.exists(sheetKey)) continue;
+        ['down', 'left', 'right', 'up'].forEach((dir, row) => {
+          this.anims.create({
+            key: sheetKey + '-' + dir,
+            frames: this.anims.generateFrameNumbers(sheetKey, { start: row * 4, end: row * 4 + 3 }),
+            frameRate: 8, repeat: -1,
+          });
+        });
+      }
+    }
+    // Cherry trees in the park (every other) and on the plaza.
+    this.sakura = new Set(TREES.map(([tx, ty], i) => i)
+      .filter((i) => {
+        const [tx, ty] = TREES[i];
+        return (ty > 12 && tx < 9 && i % 2 === 0) || (tx > 16 && tx < 21 && ty < 8);
+      }));
     CARS.forEach((car, i) => {
       const css = '#' + car.color.toString(16).padStart(6, '0');
       this.textures.addCanvas('car' + i, makeCarCanvas(css));
@@ -400,7 +446,7 @@ class TownScene extends Phaser.Scene {
           g.fillStyle(s % 2 ? 0xffffff : b.roof, 1);
           g.fillRect(x + 4 + s * ((w - 8) / 8), y + h - 2, (w - 8) / 8, 9);
         }
-        const sign = this.add.image(x + w / 2, y + h + 16, 'sign' + i).setScale(0.42);
+        const sign = this.add.image(x + w / 2, y + h + 16, this.signKeys[i]).setScale(0.42);
         this.layer2d.add(sign);
       }
     });
@@ -427,17 +473,23 @@ class TownScene extends Phaser.Scene {
       });
     }
 
-    // trees
+    // trees (pixel-art sprites when available, procedural crowns otherwise)
     const rnd = mulberry32(777);
-    for (const [tx, ty] of TREES) {
+    TREES.forEach(([tx, ty], i) => {
       const x = tx * TILE, y = ty * TILE;
       g.fillStyle(0x000000, 0.18);
       g.fillEllipse(x + 4, y + 6, 30, 16);
-      g.fillStyle(0x2e7d32, 1); g.fillCircle(x, y, 15);
-      g.fillStyle(0x43a047, 1); g.fillCircle(x - 5, y - 5, 11);
-      g.fillStyle(0x66bb6a, 1); g.fillCircle(x + 4, y - 8, 8);
-      if (rnd() > 0.6) { g.fillStyle(0xf8bbd0, 1); g.fillCircle(x + 6, y + 3, 4); }
-    }
+      if (this.textures.exists('tree')) {
+        const key = this.sakura.has(i) && this.textures.exists('tree-pink') ? 'tree-pink' : 'tree';
+        const img = this.add.image(x, y + 14, key).setOrigin(0.5, 0.92).setScale(1.12);
+        this.layer2d.add(img);
+      } else {
+        g.fillStyle(0x2e7d32, 1); g.fillCircle(x, y, 15);
+        g.fillStyle(0x43a047, 1); g.fillCircle(x - 5, y - 5, 11);
+        g.fillStyle(0x66bb6a, 1); g.fillCircle(x + 4, y - 8, 8);
+        if (rnd() > 0.6) { g.fillStyle(0xf8bbd0, 1); g.fillCircle(x + 6, y + 3, 4); }
+      }
+    });
     for (const [tx, ty] of LAMPS) {
       g.fillStyle(0x37474f, 1); g.fillCircle(tx * TILE, ty * TILE, 3);
       g.fillStyle(0xfff3c4, 1); g.fillCircle(tx * TILE, ty * TILE, 2);
@@ -465,20 +517,29 @@ class TownScene extends Phaser.Scene {
     this.layer2d.add(this.smoke2d);
 
     // cars + NPCs + player (2D sprites, positions shared with 3D)
+    const hasCar = this.textures.exists('car');
     this.carSprites = this.cars.map((car, i) => {
-      const s = this.add.image(0, 0, 'car' + i).setScale(0.92);
+      const s = this.add.image(0, 0, hasCar ? 'car' : 'car' + i).setScale(0.95);
+      if (hasCar) s.setTint(car.color);
       this.layer2d.add(s);
       return s;
     });
     this.npcSprites = this.npcs.map((npc, i) => {
       const shadow = this.add.ellipse(0, 0, 20, 8, 0x000000, 0.2);
-      const s = this.add.image(0, 0, 'npc' + i).setOrigin(0.5, 0.92).setScale(1.05);
+      const sheet = this.walkSheets[1 + (i % 3)];
+      const s = this.hasSprites && this.textures.exists(sheet)
+        ? this.add.sprite(0, 0, sheet, 1).setOrigin(0.5, 0.92).setScale(1.22)
+        : this.add.image(0, 0, 'npc' + i).setOrigin(0.5, 0.92).setScale(1.05);
       this.layer2d.add([shadow, s]);
-      return { shadow, s };
+      return { shadow, s, sheet };
     });
     this.charShadow = this.add.ellipse(0, 0, 22, 9, 0x000000, 0.22);
-    this.char2d = this.add.image(this.charPos.x * TILE, this.charPos.y * TILE, 'char')
-      .setOrigin(0.5, 0.92).setScale(1.15);
+    this.char2d = this.hasSprites
+      ? this.add.sprite(this.charPos.x * TILE, this.charPos.y * TILE, 'char-walk', 1)
+        .setOrigin(0.5, 0.92).setScale(1.3)
+      : this.add.image(this.charPos.x * TILE, this.charPos.y * TILE, 'char')
+        .setOrigin(0.5, 0.92).setScale(1.15);
+    this.charDir = 'down';
     this.layer2d.add([this.charShadow, this.char2d]);
   }
 
@@ -508,11 +569,18 @@ class TownScene extends Phaser.Scene {
     BUILDINGS.forEach((b, i) => {
       const cx = wx(b.x + b.w / 2), cz = wz(b.y + b.h / 2);
       const bw = b.w * T3 - 0.18, bd = b.h * T3 - 0.18;
-      const body = world.addBox(cx, b.height / 2, cz, bw, b.height, bd, b.clock ? 'clock' : 'wall');
-      body.setTint(b.wall);
+      const wallKey = this.textures.exists('wall-tex') ? 'wall-tex' : 'wall';
+      const body = world.addBox(cx, b.height / 2, cz, bw, b.height, bd, b.clock ? 'clock' : wallKey);
+      // The wall asset is already cream-colored; tint with a lightened wall
+      // color so windows stay blue instead of going muddy.
+      const wc = Phaser.Display.Color.IntegerToColor(b.wall);
+      body.setTint(Phaser.Display.Color.GetColor(
+        Math.round(wc.red + (255 - wc.red) * 0.45),
+        Math.round(wc.green + (255 - wc.green) * 0.45),
+        Math.round(wc.blue + (255 - wc.blue) * 0.45)));
       body.setCastShadow(true);
       if (b.clock) body.setTextureRepeat(1, 1);
-      else body.setTextureRepeat(Math.max(1, Math.round(b.w)), Math.max(1, Math.round(b.height / 4)));
+      else body.setTextureRepeat(Math.max(1, Math.round(b.w)), Math.max(1, Math.round(b.height / 3.4)));
 
       if (b.type === 'gable') {
         const roofH = 1.7;
@@ -521,6 +589,10 @@ class TownScene extends Phaser.Scene {
           -(bw / 2 + 0.22), 0, bw / 2 + 0.22, 0, 0, roofH,
         ], bd + 0.4, null, false);
         const roof = world.addMesh(cx, b.height - 0.02, cz, key);
+        if (this.textures.exists('roof-tex')) {
+          roof.setTexture('roof-tex');
+          roof.setTextureRepeat(2.5, 2);
+        }
         roof.setTint(b.roof);
         roof.setCastShadow(true);
         if (b.chimney) {
@@ -530,13 +602,17 @@ class TownScene extends Phaser.Scene {
         }
       } else if (b.type === 'pyramid') {
         const roofH = Math.min(2.6, 1.0 + Math.min(b.w, b.h) * 0.6);
-        const roof = world.addCone(cx, b.height + roofH / 2, cz, (bw / 2) * Math.SQRT2 + 0.18, roofH, 'white', undefined, 4);
+        const roof = world.addCone(cx, b.height + roofH / 2, cz, (bw / 2) * Math.SQRT2 + 0.18, roofH,
+          this.textures.exists('roof-tex') ? 'roof-tex' : 'white', undefined, 4);
+        if (this.textures.exists('roof-tex')) roof.setTextureRepeat(4, 1.5);
         roof.setTint(b.roof);
         roof.setRotation(0, Math.PI / 4, 0);
         roof.setScale(1, 1, bd / bw);
         roof.setCastShadow(true);
       } else {
-        const slab = world.addBox(cx, b.height + 0.14, cz, bw + 0.28, 0.28, bd + 0.28, 'white');
+        const slab = world.addBox(cx, b.height + 0.14, cz, bw + 0.28, 0.28, bd + 0.28,
+          this.textures.exists('roof-tex') ? 'roof-tex' : 'white');
+        if (this.textures.exists('roof-tex')) slab.setTextureRepeat(b.w, b.h);
         slab.setTint(b.roof); slab.setCastShadow(true);
         const unit = world.addBox(cx + bw * 0.22, b.height + 0.55, cz - bd * 0.18, 1.1, 0.55, 0.9, 'white');
         unit.setTint(0x9aa5ad);
@@ -548,7 +624,7 @@ class TownScene extends Phaser.Scene {
         awn.setTint(b.roof);
         awn.setRotation(0.42, 0, 0);
         awn.setCastShadow(true);
-        world.addDecal(cx, 3.1, cz + bd / 2 + 0.02, 0, 0, 1, Math.min(3.4, bw * 0.7), 'sign' + i);
+        world.addDecal(cx, 3.1, cz + bd / 2 + 0.02, 0, 0, 1, Math.min(3.4, bw * 0.7), this.signKeys[i]);
       }
     });
 
@@ -607,21 +683,29 @@ class TownScene extends Phaser.Scene {
       rock.setCastShadow(true);
     }
 
-    // trees: lathe trunks + flat-shaded low-poly crowns
+    // trees: pixel-art billboards (same art as 2D), low-poly fallback
     const greens = [0x2e7d32, 0x43a047, 0x388e3c, 0x558b2f];
     const rnd = mulberry32(4242);
-    for (const [ttx, tty] of TREES) {
+    TREES.forEach(([ttx, tty], i) => {
       const x = wx(ttx), z = wz(tty);
-      const trunk = world.addMesh(x, 0, z, 'trunk');
-      trunk.setTint(0x6d4c41);
-      const crown = world.addMesh(x, 2.05, z, 'sphere8flat');
-      crown.setTint(greens[Math.floor(rnd() * greens.length)]);
-      crown.setScale(1.15, 1.3, 1.15);
-      crown.setCastShadow(true);
-      const crown2 = world.addMesh(x + 0.5, 2.8, z - 0.3, 'sphere7flat');
-      crown2.setTint(greens[Math.floor(rnd() * greens.length)]);
-      crown2.setScale(0.75, 0.85, 0.75);
-    }
+      if (this.textures.exists('tree')) {
+        const key = this.sakura.has(i) && this.textures.exists('tree-pink') ? 'tree-pink' : 'tree';
+        const tree = world.addBillboard(x, 0, z, key);
+        tree.setSize(2.9, 3.9);
+        tree.setLighting(false); // keep the pixel-art colors punchy
+        tree.setCastShadow(true);
+      } else {
+        const trunk = world.addMesh(x, 0, z, 'trunk');
+        trunk.setTint(0x6d4c41);
+        const crown = world.addMesh(x, 2.05, z, 'sphere8flat');
+        crown.setTint(greens[Math.floor(rnd() * greens.length)]);
+        crown.setScale(1.15, 1.3, 1.15);
+        crown.setCastShadow(true);
+        const crown2 = world.addMesh(x + 0.5, 2.8, z - 0.3, 'sphere7flat');
+        crown2.setTint(greens[Math.floor(rnd() * greens.length)]);
+        crown2.setScale(0.75, 0.85, 0.75);
+      }
+    });
 
     // lamps: lathe posts, glowing heads, real point lights (tiled)
     for (const [ltx, lty] of LAMPS) {
@@ -689,13 +773,20 @@ class TownScene extends Phaser.Scene {
 
     // NPC billboards + player billboard
     this.npcMeshes = this.npcs.map((npc, i) => {
-      const b = world.addBillboard(wx(npc.x), 0, wz(npc.y), 'npc' + i);
-      b.setSize(1.05, 1.58);
+      const sheet = this.walkSheets[1 + (i % 3)];
+      const useSheet = this.hasSprites && this.textures.exists(sheet);
+      const b = world.addBillboard(wx(npc.x), 0, wz(npc.y), useSheet ? sheet : 'npc' + i);
+      if (useSheet) b.setFrame(1);
+      b.setSize(1.3, 1.95);
+      b.setLighting(false);
       b.setCastShadow(true);
       return b;
     });
-    this.char3d = world.addBillboard(wx(this.charPos.x), 0, wz(this.charPos.y), 'char');
-    this.char3d.setSize(1.15, 1.72);
+    this.char3d = world.addBillboard(wx(this.charPos.x), 0, wz(this.charPos.y),
+      this.hasSprites ? 'char-walk' : 'char');
+    if (this.hasSprites) this.char3d.setFrame(1);
+    this.char3d.setSize(1.4, 2.1);
+    this.char3d.setLighting(false);
     this.char3d.setCastShadow(true);
 
     world.camera.setPosition(20, 30, 34);
@@ -772,6 +863,18 @@ class TownScene extends Phaser.Scene {
     }
     if (vx && !this.collides(this.charPos.x + vx, this.charPos.y)) this.charPos.x += vx;
     if (vy && !this.collides(this.charPos.x, this.charPos.y + vy)) this.charPos.y += vy;
+    const moving = Math.abs(vx) + Math.abs(vy) > 0.0001;
+    if (moving) {
+      this.charDir = Math.abs(vx) > Math.abs(vy)
+        ? (vx > 0 ? 'right' : 'left') : (vy > 0 ? 'down' : 'up');
+    }
+    if (this.hasSprites) {
+      const row = { down: 0, left: 1, right: 2, up: 3 }[this.charDir];
+      if (moving) this.char2d.play('char-walk-' + this.charDir, true);
+      else { this.char2d.stop(); this.char2d.setFrame(row * 4 + 1); }
+      const frame = row * 4 + (moving ? Math.floor(_time / 125) % 4 : 1);
+      if (frame !== this.charFrame) { this.charFrame = frame; this.char3d.setFrame(frame); }
+    }
     this.char2d.setPosition(this.charPos.x * TILE, this.charPos.y * TILE);
     this.charShadow.setPosition(this.charPos.x * TILE, this.charPos.y * TILE + 2);
     this.char3d.setPosition(wx(this.charPos.x), 0, wz(this.charPos.y));
@@ -807,10 +910,18 @@ class TownScene extends Phaser.Scene {
         npc.x += (dx / dist) * npc.speed * dt;
         npc.y += (dy / dist) * npc.speed * dt;
       }
-      const bob = Math.abs(Math.sin(_time / 160 + i * 1.7)) * 3;
-      this.npcSprites[i].s.setPosition(npc.x * TILE, npc.y * TILE - bob);
-      this.npcSprites[i].shadow.setPosition(npc.x * TILE, npc.y * TILE + 2);
-      this.npcMeshes[i].setPosition(wx(npc.x), bob / TILE * T3 * 0.5, wz(npc.y));
+      const dir = Math.abs(dx) > Math.abs(dy)
+        ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+      const { s, shadow, sheet } = this.npcSprites[i];
+      if (this.hasSprites && s.play) {
+        s.play(sheet + '-' + dir, true);
+        const row = { down: 0, left: 1, right: 2, up: 3 }[dir];
+        const frame = row * 4 + Math.floor(_time / 140 + i) % 4;
+        if (frame !== npc.frame) { npc.frame = frame; this.npcMeshes[i].setFrame(frame); }
+      }
+      s.setPosition(npc.x * TILE, npc.y * TILE);
+      shadow.setPosition(npc.x * TILE, npc.y * TILE + 2);
+      this.npcMeshes[i].setPosition(wx(npc.x), 0, wz(npc.y));
     });
 
     // clouds drift
