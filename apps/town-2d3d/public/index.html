@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>街マップ 2D/3D切替</title>
+<link rel="stylesheet" href="./style.css">
+<script type="importmap">
+{ "imports": { "phaser": "https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.esm.min.js" } }
+</script>
+</head>
+<body>
+<div id="bar">
+  <span id="title">街マップ</span>
+  <button id="btn2d" class="view-btn active" type="button">2D</button>
+  <button id="btn3d" class="view-btn" type="button">3D</button>
+  <span id="hint">タップ／WASD・矢印キーで移動</span>
+</div>
+<div id="game"></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
