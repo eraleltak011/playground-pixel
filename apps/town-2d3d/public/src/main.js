@@ -44,7 +44,11 @@ const BUILDINGS = [
   // Super sento (enterable) + its south entrance
   { x: 2, y: 21, w: 9, h: 4, height: 5.4, wall: 0xf3e6d0, roof: 0x37506b, type: 'flat', sign: '湯', sento: true },
 ];
-const SENTO_DOOR = { x: 6.5, y: 25 }; // town-side entrance point
+const SENTO_DOOR = { x: 6.5, y: 25, halfWidth: 0.6, recess: 0.8 }; // south entrance
+function inSentoDoorway(x, y) {
+  const { x: center, y: front, halfWidth, recess } = SENTO_DOOR;
+  return x > center - halfWidth && x < center + halfWidth && y > front - recess;
+}
 
 const TREES = [
   [2, 14], [7, 14], [2, 18], [7, 18], [5.6, 13.6], [1.6, 16], [7.6, 16.2],
@@ -836,7 +840,7 @@ class TownScene extends Phaser.Scene {
 
   exitSento() {
     this.area = 'town';
-    this.charPos = { x: SENTO_DOOR.x, y: 25.55 };
+    this.charPos = { x: SENTO_DOOR.x, y: SENTO_DOOR.y + 0.55 };
     this.moveTarget = null;
     this.layerSento.remove([this.charShadow, this.char2d]);
     this.layer2d.add([this.charShadow, this.char2d]);
@@ -1311,7 +1315,7 @@ class TownScene extends Phaser.Scene {
     }
     if (x < 0.4 || y < 0.4 || x > W - 0.4 || y > H - 0.4) return true;
     for (const b of BUILDINGS) {
-      if (b.sento && x > 5.9 && x < 7.1) continue; // entrance gap
+      if (b.sento && inSentoDoorway(x, y)) continue; // gap only at the south entrance
       if (x > b.x - 0.28 && x < b.x + b.w + 0.28 && y > b.y - 0.28 && y < b.y + b.h + 0.28) return true;
     }
     const dx = (x - POND.x) / (POND.rx + 0.2), dy = (y - POND.y) / (POND.ry + 0.2);
@@ -1380,7 +1384,7 @@ class TownScene extends Phaser.Scene {
     if (vx && !this.collides(this.charPos.x + vx, this.charPos.y)) this.charPos.x += vx;
     if (vy && !this.collides(this.charPos.x, this.charPos.y + vy)) this.charPos.y += vy;
     if (this.area === 'town'
-      && this.charPos.x > 5.9 && this.charPos.x < 7.1 && this.charPos.y > 24.2 && this.charPos.y < 25.05) {
+      && inSentoDoorway(this.charPos.x, this.charPos.y) && this.charPos.y < SENTO_DOOR.y + 0.05) {
       this.enterSento();
     } else if (this.area === 'sento'
       && this.charPos.x > 13 && this.charPos.x < 15 && this.charPos.y > 24.75) {
